@@ -10,7 +10,7 @@
   --right:max(var(--gutter),env(safe-area-inset-right));
   --column:32.3vw;
   --ease:cubic-bezier(.2,.76,.24,1);
-  font:700 100%/1.025 "Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft Yahei",sans-serif;
+  font:700 100%/1.025 "Helvetica Neue",Helvetica,Arial,sans-serif;
   background:var(--paper);color:#000;
   font-kerning:normal;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
 }
@@ -36,7 +36,6 @@ main:focus {outline:none}
   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
   font-size:var(--big);letter-spacing:-.041em;
 }
-.folio:lang(zh-Hans) :is(#menu,#menu-links,.details,.figure-list,.figure-name,.caption,.back,.entry-place) {letter-spacing:0}
 .scene,.switch-cover,.glass,.scene img {position:absolute;inset:0;width:100%;height:100%}
 .scene {background:#dcd9d3;overflow:hidden}
 .scene img {object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .42s var(--ease)}
@@ -52,12 +51,10 @@ main:focus {outline:none}
 .leave .icon {height:.36em;width:.36em;stroke-width:3.25}
 .count {min-width:44px;justify-content:flex-end;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.037em}
 .cover-band {grid-area:3/1;display:grid;grid-template-columns:var(--column) minmax(0,1fr);align-items:end;padding-bottom:var(--edge-bottom);padding-top:max(1.26vw,12px)}
-.byline {grid-column:1;display:grid;justify-items:start;grid-template-rows:1fr 1fr;align-items:center}
-#menu {grid-area:2/1;gap:.15em;min-height:44px;white-space:nowrap;justify-content:flex-start}
+.byline {grid-column:1;display:flex;align-items:flex-end;justify-self:start}
+#menu {gap:.15em;min-height:44px;white-space:nowrap;justify-content:flex-start}
 #menu .menu-sign {width:.51em;height:.51em;stroke-width:3;transition:transform .3s var(--ease)}
 .unfolded #menu .menu-sign {transform:rotate(45deg)}
-#cover-language {grid-area:1/1;letter-spacing:0;font-size:max(18px,.43em);min-width:44px;min-height:44px;justify-content:start}
-#cover-language:lang(zh-Hans) {font-weight:600}
 .cover-projects {grid-area:1/2;display:grid;min-width:0}
 .cover-projects a,.figure-list a {display:flex;align-items:center;justify-content:space-between;gap:.46em;min-height:44px}
 .cover-projects a span:last-child,.figure-list a span:last-child {font-variant-numeric:tabular-nums;letter-spacing:-.028em}
@@ -159,7 +156,7 @@ dialog[open] {display:grid;grid-template-rows:1fr auto}
 #exit {margin-left:24px;margin-right:-12px}
 #fit {min-width:75px;font-variant-numeric:tabular-nums}
 @media(hover:hover) {
-  .cover-projects a:hover span:first-child,#menu-links a:hover,#cover-language:hover,.entry:hover h2,
+  .cover-projects a:hover span:first-child,#menu-links a:hover,.entry:hover h2,
   .figure-list a:hover span:first-child,.count:hover,.figure-name:hover,.enter:hover span:last-child,
   .back:hover,.credits a:hover {
     text-decoration:underline;text-decoration-skip-ink:auto;text-underline-offset:.09em;text-decoration-thickness:.058em;
@@ -171,9 +168,7 @@ dialog[open] {display:grid;grid-template-rows:1fr auto}
 @media(max-width:760px) and (orientation:portrait),(max-width:760px) and (min-height:551px) {
   :root {--big:clamp(20px,5.7vw,38px);--edge-top:max(10px,env(safe-area-inset-top));--edge-bottom:max(10px,env(safe-area-inset-bottom))}
   .cover-band {grid-template-columns:1fr;padding-top:7px}
-  .byline {display:flex;align-items:center;justify-content:space-between}
   #menu {font-size:1.29em}
-  #cover-language {justify-content:end;font-size:18px}
   .cover-projects,.folio-line,.back {grid-area:2/1}
   .scene img[data-image="03"],[data-plate="03-lane"] .print img {object-position:41% 50%}
   .page-head {gap:.4em}
@@ -213,7 +208,6 @@ dialog[open] {display:grid;grid-template-rows:1fr auto}
   .cover-band {padding-top:6px}
   .body-copy {padding-block:2svh}
   .entry p,.entry-place {font-size:clamp(15px,2.6vw,18px)}
-  #cover-language {font-size:16px}
   .details h2,.figure-list {font-size:clamp(17px,2.6vw,26px)}
   .details p {font-size:14px}
   .plate-directory {padding-block:0}

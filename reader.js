@@ -1,40 +1,37 @@
 (() => {
   'use strict';
-  const { projects, plates } = catalogue;
+  const { author, projects, plates } = catalogue;
   const $ = id => document.getElementById(id);
   const main = $('main'), dialog = $('viewer'), field = $('viewfield'), large = $('large');
   const icon = (id, cls = '') => '<svg viewBox="0 0 ' + (id==='next' ? '40 20' : id==='out' ? '20 20' : '22 22') + '" class="icon ' + cls + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
-  const texts = {
-    cover: ['Overview', '项目总览'], menu: ['Menu','菜单'], change: ['Switch cover image','切换封面'],
-    plates: ['Plates', '图版'], index: ['Index', '索引'], colophon: ['Colophon', '版权页'],
-    portfolio: ['Qiuyue Chen', '陈秋岳'],
-    back: ['Back', '返回'], open: ['View project', '查看项目'],
-    prev: ['Previous plate', '上一幅'], next: ['Next plate', '下一幅'],
-    expand: ['Enlarge', '放大'], close: ['Close', '关闭'], zoomIn: ['Zoom in', '放大'],
-    zoomOut: ['Zoom out', '缩小'], fit: ['Fit to screen', '适合屏幕'], sources: ['Image credits', '图像来源'],
-    author: ['Design', '设计'], figures: ['Project plates', '本项目图版']
+  const labels = {
+    cover: 'Overview', menu: 'Menu', change: 'Switch cover image',
+    plates: 'Plates', index: 'Index', colophon: 'Colophon',
+    back: 'Back', open: 'View project', prev: 'Previous plate', next: 'Next plate',
+    expand: 'Enlarge', close: 'Close', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+    fit: 'Fit to screen', sources: 'Image credits', design: 'Design', figures: 'Project plates'
   };
 
-  // The hash is the bookmark. It also works when opened from the filesystem.
   function locationState() {
-    const parts = location.hash.slice(1).split('/');
-    const zh = parts[0] === 'zh';
-    if (zh) parts.shift();
-    const [view, id, from] = parts;
+    // Keep old bookmarks on the same plate and normalize the address in place.
+    const raw = location.hash.slice(1);
+    const route = raw.replace(/^zh(?:\/|$)/, '');
+    if (raw !== route) {
+      try { history.replaceState(history.state, '', '#' + (route || 'overview')); }
+      catch { /* Some local viewers prevent URL changes. The plate still opens. */ }
+    }
+    const [view, id, from] = route.split('/');
     return {
-      zh,
       view: ['plates', 'project', 'index', 'colophon'].includes(view) ? view : 'cover',
       p: plates.find(i => i.id === id) || plates[0],
       from: ['project', 'cover'].includes(from) ? from : id ? 'plates' : 'cover'
     };
   }
   let state = locationState();
-  const read = pair => pair[state.zh ? 1 : 0];
-  const t = name => read(texts[name]);
-  function link(view, p = state.p, from = state.from, zh = state.zh) {
-    if (view === 'cover') return zh ? '#zh/overview' : '#overview';
+  function link(view, p = state.p, from = state.from) {
+    if (view === 'cover') return '#overview';
     const back = ['index','colophon'].includes(view) && ['project','cover'].includes(from);
-    return '#' + (zh ? 'zh/' : '') + view + '/' + p.id + (back ? '/' + from : '');
+    return '#' + view + '/' + p.id + (back ? '/' + from : '');
   }
   function sequence() {
     return state.view === 'project' ? plates.filter(item => item.project === state.p.project) : plates;
@@ -49,25 +46,23 @@
   const isReading = () => ['project','plates'].includes(state.view);
   const origin = () => ['index','colophon'].includes(state.view) ? state.from : state.view;
   function byline() {
-    const lang = state.zh ? 'en' : 'zh-Hans';
     return `<div class="byline">
-      <button type="button" id="menu" aria-controls="navigation" aria-expanded="false" aria-label="${t('portfolio')} · ${t('menu')}">
-        ${t('portfolio')}${icon('plus-shape','menu-sign')}
+      <button type="button" id="menu" aria-controls="navigation" aria-expanded="false" aria-label="${author} · ${labels.menu}">
+        ${author}${icon('plus-shape','menu-sign')}
       </button>
-      <button type="button" id="cover-language" lang="${lang}" aria-label="${state.zh ? 'English' : '切换至中文'}">${state.zh ? 'EN' : '中文'}</button>
     </div>`;
   }
   function plateLinks() {
     const {p, view} = state, project = projects[p.project];
-    const title = view === 'project' ? project.title : t('plates');
+    const title = view === 'project' ? project.title : labels.plates;
     return `<div class="plate-directory">
       <div class="details">
         <h2>${title}</h2>
-        ${view === 'project' ? `<p lang="en">${project.subtitle}</p><p>${read(project.place)}</p>` : ''}
+        ${view === 'project' ? `<p>${project.subtitle}</p><p>${project.place}</p>` : ''}
       </div>
-      <nav class="figure-list" aria-label="${t('figures')}">
+      <nav class="figure-list" aria-label="${labels.figures}">
         ${sequence().map((item, i) => `<a href="${link(view,item)}" id="item-${item.id}" ${item === p ? 'aria-current="page"' : ''}>
-          <span>${read(item.title)}</span><span>${i+1}</span></a>`).join('')}
+          <span>${item.title}</span><span>${i+1}</span></a>`).join('')}
       </nav>
     </div>`;
   }
@@ -76,40 +71,40 @@
     const pages = ['cover','index','plates','colophon'].filter(key => key !== view);
     return `<div class="glass" aria-hidden="true"></div>
       <div id="navigation" inert>
-        <nav id="menu-links" aria-label="${t('menu')}">
-          ${pages.map(key => `<a id="nav-${key}" href="${link(key,p,origin())}">${t(key)}</a>`).join('')}
+        <nav id="menu-links" aria-label="${labels.menu}">
+          ${pages.map(key => `<a id="nav-${key}" href="${link(key,p,origin())}">${labels[key]}</a>`).join('')}
         </nav>
         ${isReading() ? plateLinks() : ''}
       </div>`;
   }
   function cover() {
     return `<div class="folio" id="cover" data-cover="${coverKey}">
-      <h1 class="sr-only">${t('portfolio')} · ${t('cover')}</h1>
+      <h1 class="sr-only">${author} · ${labels.cover}</h1>
       <div class="scene" aria-hidden="true">${coverKeys.map(key => {
         const plate = first(key);
         return `<img src="${source(plate, false)}" alt="" data-image="${key}" draggable="false"
           fetchpriority="${key === coverKey ? 'high' : 'low'}">`;
       }).join('')}</div>
-      <button class="switch-cover" type="button" id="switch-cover" aria-label="${t('change')}"></button>
+      <button class="switch-cover" type="button" id="switch-cover" aria-label="${labels.change}"></button>
       ${navigation()}
       <footer class="cover-band">
         ${byline()}
-        <nav class="cover-projects" aria-label="${t('cover')}">
+        <nav class="cover-projects" aria-label="${labels.cover}">
           ${Object.entries(projects).map(([key,project])=>`<a data-portfolio="${key}" id="cover-${key}" href="${link('project',first(key))}">
-            <span lang="en">${project.title}</span><span>${key}</span>
+            <span>${project.title}</span><span>${key}</span>
           </a>`).join('')}
         </nav>
       </footer>
     </div>`;
   }
   function art(p) {
-    const title = read(p.title), name = projects[p.project].title;
+    const title = p.title, name = projects[p.project].title;
     // Keep each drawing on white. Full-bleed views open to the uncropped original.
     const large = p.drawing ? '' : source(p,false), small = source(p,true);
     const srcset = p.drawing || p.bleed ? '' :
       ` srcset="${small} ${p.smallWidth || (p.width > p.height ? 1120 : 800)}w, ${large} ${p.width}w" sizes="100vw"`;
     return `<figure class="stage">
-      <button type="button" class="print" id="print" data-enlarge aria-label="${t('expand')} · ${title}">
+      <button type="button" class="print" id="print" data-enlarge aria-label="${labels.expand} · ${title}">
         <img draggable="false" width="${p.width}" height="${p.height}" alt="${name}, ${title}"
           src="${p.drawing ? small : large}"${srcset} fetchpriority="high">
       </button>
@@ -117,28 +112,27 @@
   }
   function arrows() {
     return `<div class="pager">
-      <button type="button" id="prev" data-step="-1" aria-label="${t('prev')}">${icon('next','reverse')}</button>
-      <button type="button" id="next-button" data-step="1" aria-label="${t('next')}">${icon('next')}</button>
+      <button type="button" id="prev" data-step="-1" aria-label="${labels.prev}">${icon('next','reverse')}</button>
+      <button type="button" id="next-button" data-step="1" aria-label="${labels.next}">${icon('next')}</button>
     </div>`;
   }
   function closeTitle(title, view, id='all') {
-    const destination = view === 'project' ? t('back') : t(view);
+    const destination = view === 'project' ? labels.back : labels[view];
     return `<h1><a href="${link(view)}" class="leave" id="${id}" aria-label="${title} · ${destination}" title="${destination}">
       <span>${title}</span>${icon('close')}</a></h1>`;
   }
   function reader() {
     const {p,view} = state;
-    const current = projects[p.project], caption = read(p.title);
+    const current = projects[p.project], caption = p.title;
     const set = sequence(), n = set.indexOf(p) + 1;
     const group = view === 'plates';
-    const name = group ? t('plates') : current.title;
-    const length = state.zh ? caption.length * 2 : caption.length;
-    const long = length > 40 ? 'long' : length > 22 ? 'medium' : '';
+    const name = group ? labels.plates : current.title;
+    const long = caption.length > 40 ? 'long' : caption.length > 22 ? 'medium' : '';
     return `<article id="spread" class="folio reading ${p.bleed ? 'bleed' : 'sheet'}" data-plate="${p.id}">
       ${art(p)}
       <div class="page-head">
         ${closeTitle(name, 'cover')}
-        <button class="count" type="button" data-contents aria-label="${t('figures')} · ${n}/${set.length}" title="${t('figures')}">
+        <button class="count" type="button" data-contents aria-label="${labels.figures} · ${n}/${set.length}" title="${labels.figures}">
           <span aria-live="polite">${n}/${set.length}</span>
         </button>
       </div>
@@ -146,9 +140,9 @@
       <footer class="cover-band">
         ${byline()}
         <div class="folio-line">
-          ${group ? `<a id="enter" href="${link('project')}" class="enter" aria-label="${t('open')} · ${current.title}">
-            <span class="caption">${caption}</span><span lang="en">${current.title}${icon('out')}</span></a>`
-          : `<button type="button" class="figure-name ${long}" data-contents title="${t('figures')}">${caption}</button>`}
+          ${group ? `<a id="enter" href="${link('project')}" class="enter" aria-label="${labels.open} · ${current.title}">
+            <span class="caption">${caption}</span><span>${current.title}${icon('out')}</span></a>`
+          : `<button type="button" class="figure-name ${long}" data-contents title="${labels.figures}">${caption}</button>`}
           ${arrows()}
         </div>
       </footer>
@@ -156,30 +150,30 @@
   }
   function leaf(body) {
     return `<article class="folio leaf">
-      <div class="page-head">${closeTitle(t(state.view),state.from,'return')}</div>
+      <div class="page-head">${closeTitle(labels[state.view],state.from,'return')}</div>
       <div class="body-copy">${body}</div>
       ${navigation()}
-      <footer class="cover-band">${byline()}<a class="back" href="${link(state.from)}">${icon('next','reverse')}${t(state.from === 'project' ? 'back' : state.from)}</a></footer>
+      <footer class="cover-band">${byline()}<a class="back" href="${link(state.from)}">${icon('next','reverse')}${(state.from === 'project' ? labels.back : labels[state.from])}</a></footer>
     </article>`;
   }
   function indexView() {
     return leaf(`<ol class="directory">${Object.entries(projects).map(([key,item]) => {
       const target = state.p.project === key ? state.p : first(key);
       return `<li><a class="entry" id="project-${key}" href="${link('project',target)}">
-        <div><h2 lang="en">${item.title}</h2><p lang="en">${item.subtitle}</p></div>
-        <span class="entry-place">${read(item.place)}</span>
+        <div><h2>${item.title}</h2><p>${item.subtitle}</p></div>
+        <span class="entry-place">${item.place}</span>
         <span class="project-key">${key}</span></a></li>`;
     }).join('')}</ol>`);
   }
   const sourceLink = ([name, href]) => href
-    ? `<a href="${href}" target="_blank" rel="noopener noreferrer" lang="en">${name}${icon('out')}</a>`
-    : `<span lang="en">${name}</span>`;
+    ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${name}${icon('out')}</a>`
+    : `<span>${name}</span>`;
   function colophon() {
     return leaf(`<div class="credits">
-      <div><h2>${t('author')}</h2><p lang="en">Qiuyue Chen</p><p lang="zh-Hans">陈秋岳</p></div>
-      <div class="credit-groups"><h2>${t('sources')}</h2>
+      <div><h2>${labels.design}</h2><p>${author}</p></div>
+      <div class="credit-groups"><h2>${labels.sources}</h2>
         ${Object.entries(projects).map(([key,item]) => `<section>
-          <h3 lang="en">${item.title}</h3>
+          <h3>${item.title}</h3>
           <ul>${item.sources.map(s => '<li>' + sourceLink(s) + '</li>').join('')}</ul>
         </section>`).join('')}
       </div>
@@ -205,7 +199,7 @@
     if (open) openedBy = trigger || $('menu');
     frame.classList.toggle('unfolded', open);
     $('menu').setAttribute('aria-expanded', String(open));
-    $('menu').setAttribute('aria-label', t('portfolio') + ' · ' + t(open ? 'close' : 'menu'));
+    $('menu').setAttribute('aria-label', author + ' · ' + (open ? labels.close : labels.menu));
     $('navigation').inert = !open;
     for (const el of frame.querySelectorAll('.stage,.page-head,.folio-line,.body-copy,.back,.switch-cover')) el.inert = open;
     if (!open && openedBy?.isConnected && !document.activeElement.closest('.byline')) {
@@ -233,17 +227,6 @@
     $('navigation').onclick = event => {
       if (!event.target.closest('a,.details')) showMenu(false);
     };
-    $('cover-language').onclick = () => {
-      const keep = menuOpen();
-      const fromContents = keep && openedBy?.matches('[data-contents]');
-      const scroll = $('navigation').scrollTop;
-      replace(link(state.view, state.p, state.from, !state.zh));
-      if (keep) {
-        showMenu(true, fromContents ? main.querySelector('.count') : $('menu'));
-        $('navigation').scrollTop = scroll;
-        if (fromContents || scroll) revealCurrentPlate();
-      }
-    };
     frame.querySelector('.figure-list [aria-current]')?.addEventListener('click', e => {
       e.preventDefault(); showMenu(false);
     });
@@ -258,9 +241,8 @@
   }
   const views = {cover, plates: reader, project: reader, index: indexView, colophon};
   function render(restoreId) {
-    const {view, p, zh} = state;
-    document.documentElement.lang = zh ? 'zh-Hans' : 'en';
-    document.title = (isReading() ? [projects[p.project].title, read(p.title)] : [t(view)]).concat(t('portfolio')).join(' · ');
+    const {view, p} = state;
+    document.title = (isReading() ? [projects[p.project].title, p.title] : [labels[view]]).concat(author).join(' · ');
     main.className = 'page-' + view;
     main.innerHTML = views[view]();
     bindPage();
@@ -404,11 +386,11 @@
   }
   function showViewer() {
     const p = state.p;
-    dialog.setAttribute('aria-label', read(p.title));
-    $('view-name').textContent = read(p.title);
+    dialog.setAttribute('aria-label', p.title);
+    $('view-name').textContent = p.title;
     for (const [id,key] of [['exit','close'],['fit','fit'],['minus','zoomOut'],['plus','zoomIn']]) {
-      $(id).title = t(key);
-      $(id).setAttribute('aria-label', t(key));
+      $(id).title = labels[key];
+      $(id).setAttribute('aria-label', labels[key]);
     }
     large.alt = $('print').querySelector('img').alt;
     large.src = source(p, true);
