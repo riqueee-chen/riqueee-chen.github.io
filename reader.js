@@ -830,10 +830,11 @@
     if (copy.src !== image.src) copy.src = image.src;
     if (!copy.isConnected) pane.append(copy);
   }
-  function previewGlass(on) {
+  function previewGlass(on, leaving = false) {
     const frame = main.querySelector('.folio');
     if (!frame || frame.classList.contains('frost-preview') === on) return;
     if (on) prepareGlass(frame);
+    frame.classList.toggle('frost-exit', leaving && !reduced.matches);
     frame.classList.toggle('frost-preview', on);
     if (state.view === 'cover') schedule();
   }
@@ -854,7 +855,7 @@
       prepareGlass(frame);
     }
     frame.classList.toggle('unfolded', open);
-    frame.classList.remove('frost-preview');
+    frame.classList.remove('frost-preview','frost-exit');
     $('menu').setAttribute('aria-expanded', String(open));
     frame.querySelector('.count')?.setAttribute('aria-expanded', String(open));
     frame.querySelector('#about')?.setAttribute('aria-expanded', String(open));
@@ -874,7 +875,10 @@
     const frame = main.querySelector('.folio');
     // Preview only after mouse movement. A tap, keyboard focus or a stationary
     // pointer on a newly loaded page must never leave a translucent overlay.
-    const name = $('menu');
+    const name = $('menu'), glass = frame.querySelector('.glass');
+    glass.addEventListener('transitionend', e => {
+      if (e.target === glass && e.propertyName === 'opacity') frame.classList.remove('frost-exit');
+    });
     let dismissed = false, dwell;
     function cancelDwell() {
       clearTimeout(dwell);
@@ -883,6 +887,11 @@
     name.onpointermove = e => {
       if (e.pointerType !== 'mouse' || e.buttons || dismissed || dwell ||
           menuOpen() || frame.classList.contains('frost-preview')) return;
+      // Re-entering during the fade should reverse it without a second dwell.
+      if (frame.classList.contains('frost-exit') && Number(getComputedStyle(glass).opacity) > 0) {
+        previewGlass(true);
+        return;
+      }
       dwell = setTimeout(() => {
         dwell = undefined;
         if (name.isConnected && name.matches(':hover') && !menuOpen() && !document.hidden) previewGlass(true);
@@ -891,7 +900,7 @@
     name.onpointerleave = name.onpointercancel = () => {
       cancelDwell();
       dismissed = false;
-      previewGlass(false);
+      previewGlass(false, true);
     };
     name.onpointerdown = () => { cancelDwell(); dismissed = true; };
     frame.addEventListener('keydown', e => {
@@ -918,7 +927,7 @@
         }
       };
     }
-    frame.querySelector('.glass').onclick = () => showMenu(false);
+    glass.onclick = () => showMenu(false);
     $('navigation').onclick = event => {
       if (!event.target.closest('a,.details,.project-intro,.all-projects h2,.menu-profile')) showMenu(false);
     };

@@ -115,10 +115,15 @@ main:focus {outline:none}
 
 /* Preview and open menu use the same pane. Only the open menu catches clicks. */
 body:has(.folio.unfolded) {overflow:hidden}
+.folio {--glass-time:.28s;--glass-easing:ease}
+.folio.frost-preview {--glass-time:.56s;--glass-easing:cubic-bezier(.32,0,.26,1)}
+.folio.frost-exit {--glass-time:.5s;--glass-easing:cubic-bezier(.38,0,.32,1)}
 .glass {
   position:fixed;inset:0;z-index:2;visibility:hidden;opacity:0;pointer-events:none;
   background:rgb(255 255 255 / 35%);-webkit-backdrop-filter:none;backdrop-filter:none;
-  transition:opacity .28s,visibility .28s,-webkit-backdrop-filter 0s .28s,backdrop-filter 0s .28s;
+  /* Keep the blur painted until the last translucent frame. */
+  transition:opacity var(--glass-time) var(--glass-easing),visibility 0s var(--glass-time),
+    -webkit-backdrop-filter 0s var(--glass-time),backdrop-filter 0s var(--glass-time);
 }
 :is(.unfolded,.frost-preview) .glass {
   visibility:visible;opacity:1;
@@ -126,9 +131,6 @@ body:has(.folio.unfolded) {overflow:hidden}
   transition-delay:0s;
 }
 .unfolded .glass {pointer-events:auto}
-.frost-preview .glass {
-  transition:opacity .56s cubic-bezier(.32,0,.26,1),visibility 0s;
-}
 .reading .glass {background:rgb(255 255 255 / 44%)}
 [data-plate="ow-oculus"].reading .glass {background:rgb(255 255 255 / 60%)}
 .reading.reverse-side .glass {background:rgb(255 237 52 / 40%)}
@@ -504,9 +506,8 @@ dialog[open] {display:grid;grid-template-rows:1fr auto}
    Cross-fade the edge-preserving blur with the pane for full-bleed images. */
 @supports (-webkit-backdrop-filter:blur(1px)) {
   :root {--frost:blur(8px) saturate(112%)}
-  .folio :is(.stage,.verso,.index-content,.body-copy) {transition:filter .28s}
-  .frost-preview :is(.stage,.verso,.index-content,.body-copy) {
-    transition:filter .56s cubic-bezier(.32,0,.26,1);
+  .folio :is(.stage,.verso,.index-content,.body-copy) {
+    transition:filter var(--glass-time) var(--glass-easing);
   }
   :is(.unfolded,.frost-preview) :is(.verso,.index-content,.body-copy),
   :is(.unfolded,.frost-preview):is(.sheet,[data-plate="ow-oculus"]) .stage {
@@ -519,6 +520,7 @@ dialog[open] {display:grid;grid-template-rows:1fr auto}
   .glass:not(:empty)::after {content:"";position:absolute;inset:0;background:inherit}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .folio :is(.scene,.stage,.verso,.index-content,.body-copy) {transition:filter var(--glass-time) var(--glass-easing)}
   :is(.unfolded,.frost-preview) :is(.scene,.stage,.verso,.index-content,.body-copy) {filter:var(--frost)}
 }
 @media(prefers-reduced-motion:reduce) {
