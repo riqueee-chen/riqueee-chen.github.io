@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { author, projects, plates, ui, bio, contact, photoCredits } = catalogue;
+  const { author, projects, plates, ui, bio, education, opening, contact, photoCredits, redirects, slideshow } = catalogue;
   const projectOf = p => projects[p.project];
   const readers = ['plates','project'];
   const $ = id => document.getElementById(id);
@@ -20,7 +20,9 @@
   function locationState() {
     // Keep old bookmarks on the same plate and normalize the address in place.
     const raw = location.hash.slice(1);
-    const route = raw.replace(/^zh(?:\/|$)/, '');
+    const parts = raw.replace(/^zh(?:\/|$)/, '').split('/');
+    if (Object.hasOwn(redirects,parts[1])) parts[1] = redirects[parts[1]];
+    const route = parts.join('/');
     if (raw !== route) {
       try { history.replaceState(history.state, '', '#' + (route || 'overview')); }
       catch { /* Some local viewers prevent URL changes. The plate still opens. */ }
@@ -46,11 +48,16 @@
   }
   function source(p, small) {
     const file = p.id + (small === 'thumb' ? '-xs.webp' : small ? '-sm.webp' : '.webp');
-    return 'assets/plates/' + file;
+    return 'assets/plates/' + file + (catalogue.revised.includes(p.id) ? '?v=20261229-folio' : '');
   }
   const first = key => plates.find(item => item.project === key);
-  const coverKeys = Object.keys(projects);
-  let coverKey = coverKeys.at(-1);
+  const selected = Object.entries(projects).filter(([,item])=>!item.other);
+  const other = Object.entries(projects).filter(([,item])=>item.other);
+  const slides = slideshow.map(id => plates.find(p => p.id === id));
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+  let current = slides[0], playing = !reduced.matches;
+  let advanceTimer, preloadTimer, hovered = false, gesture = null;
+  const interval = 6500;
   const isReading = () => readers.includes(state.view);
   const origin = () => ['index','colophon'].includes(state.view) ? state.from : state.view;
   function byline() {
@@ -94,16 +101,25 @@
       </div>`;
   }
   function cover() {
-    return `<div class="folio" id="cover" data-cover="${coverKey}">
+    return `<div class="folio" id="cover" data-cover="${current.project}" data-active="${current.id}">
       <h1 class="sr-only">${author} · ${labels.cover}</h1>
-      <div class="scene" aria-hidden="true">${coverKeys.map(key => {
-        const plate = first(key);
-        return `<img class="${key === coverKey ? 'on' : ''}" src="${source(plate, key !== coverKey)}" alt="" data-image="${key}" draggable="false"
-          fetchpriority="${key === coverKey ? 'high' : 'low'}">`;
+      <div class="scene" aria-hidden="true">${slides.map(plate => {
+        const on = plate === current;
+        const src = on || plate.bleed ? `src="${source(plate,!on)}"` : '';
+        return `<img class="${on ? 'on' : ''}" ${src} alt="" data-image="${plate.project}" data-frame="${plate.id}" draggable="false"
+          width="${plate.width}" height="${plate.height}" fetchpriority="${on ? 'high' : 'low'}">`;
       }).join('')}</div>
-      <button class="switch-cover" type="button" id="switch-cover" aria-label="${labels.change}"></button>
+      <div id="transport" role="group" aria-label="${labels.slideshow}">
+        <button type="button" id="playback"></button>
+        <button type="button" id="back-view" data-step="-1" aria-label="${labels.previousView}">${icon('next','reverse')}</button>
+        <button type="button" id="next-view" data-step="1" aria-label="${labels.nextView}">${icon('next')}</button>
+      </div>
+      <button class="switch-cover" type="button" id="switch-cover" aria-label="${labels.change}" aria-describedby="scene-name pan-hint"></button>
+      <span class="sr-only" id="scene-name"></span>
+      <span class="sr-only" id="pan-hint">${labels.panView}</span>
       <nav class="cover-head" aria-label="${labels.menu}">
         <a id="quick-index" href="#index"><span class="grid-sign" aria-hidden="true"></span>${labels.index}</a>
+        <a id="quick-other" href="${link('project',first(other[0][0]))}">${labels.other}</a>
         <button type="button" id="about" aria-expanded="false" aria-controls="navigation">${labels.about}</button>
         ${contactLink(labels.contact,'quick-contact')}
       </nav>
@@ -111,7 +127,7 @@
       <footer class="cover-band">
         ${byline()}
         <nav class="cover-projects" aria-label="${labels.cover}">
-          ${Object.entries(projects).map(([key,project])=>`<a data-portfolio="${key}" id="cover-${key}" href="${link('project',first(key))}">
+          ${selected.map(([key,project])=>`<a data-portfolio="${key}" id="cover-${key}" href="${link('project',first(key))}">
             <span>${project.title}</span><span>${key}</span>
           </a>`).join('')}
         </nav>
@@ -196,16 +212,258 @@
         ${escape(text)}${icon('out')}</a>`;
   }
   function profile(cls) {
+    const compact = cls === 'index-profile';
     return `<div class="${cls}">
-      <div class="statement">${bio.map(line=>`<p>${escape(line)}</p>`).join('')}</div>
+      <div class="education">${education.map(escape).join('<br>')}</div>
+      ${compact ? `<p class="opening">${escape(opening)}</p>` : ''}
+      <div class="statement" id="profile-body" ${compact ? 'hidden' : ''}>${bio.map(line=>`<p>${escape(line)}</p>`).join('')}</div>
+      ${compact ? `<button type="button" id="bio-toggle" aria-expanded="false" aria-controls="profile-body">${labels.fullProfile}</button>` : ''}
       <div class="get-in-touch"><span>${labels.contact}</span>${contactLink(contact.name,cls+'-contact')}</div>
     </div>`;
   }
 
+  // Pile dynamics.
+  function makePile(arena, items, onDrag, snapshot) {
+    const { Engine, Bodies, Body, Composite, Vector } = window.Matter;
+    const W = Math.max(1, arena.clientWidth), H = Math.max(1, arena.clientHeight);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const fill = W > H * 1.6 ? clamp(.266 + items.length * .0023, .28, .37) : .37;
+    const saved = new Map(snapshot?.parts?.map(p => [p.id, p]));
+    const scale = Math.min(W / snapshot?.width, H / snapshot?.height);
+    const restore = saved.size === items.length && items.every(a => saved.has(a.dataset.id))
+      && scale > .96 && W < snapshot.width * 1.04 && H < snapshot.height * 1.04;
+    const gap = restore ? snapshot.gap * scale : clamp(Math.sqrt(W * H / items.length) * .033, 2.4, 3.8);
+    const parts = items.map(a => {
+      const id = a.dataset.id, img = a.querySelector('img');
+      if (restore) {
+        const p = saved.get(id);
+        return { a, id, w: p.w * scale, h: p.h * scale, angle: p.angle,
+          x: W / 2 + (p.x - snapshot.width / 2) * scale, y: H + (p.y - snapshot.height) * scale };
+      }
+      const ratio = Number(img.getAttribute('width')) / Number(img.getAttribute('height'));
+      const side = Math.sqrt(fill * W * H / items.length) * (.87 + Math.random() * .26);
+      const w = Math.min((side - gap) * Math.sqrt(ratio), W * .47 - gap, (H * .44 - gap) * ratio, .67 * H - gap);
+      return { a, id, order: Math.random(), w: w + gap, h: w / ratio + gap, angle: (Math.random() - .5) * .56 };
+    });
+
+    // Fit rotated footprints in loose rows before the first step, without interpenetration.
+    if (!restore) {
+      let rows;
+      for (let i = 0; ; i++) {
+        rows = [];
+        for (const p of parts) {
+          const c = Math.cos(p.angle), s = Math.abs(Math.sin(p.angle));
+          p.dx = p.w * c + p.h * s;
+          p.dy = p.h * c + p.w * s;
+        }
+        for (const p of [...parts].sort((a, b) => b.order - a.order)) {
+          let row = rows.find(r => r.width + p.dx <= W);
+          if (!row) rows.push(row = { width: 0, height: p.dy, list: [] });
+          row.height = Math.max(row.height, p.dy);
+          row.list.push(p);
+          row.width += p.dx;
+        }
+        if (i >= 10 || rows.reduce((sum, r) => sum + r.height, 0) < H * .84) break;
+        for (const p of parts) { p.w -= (p.w - gap) * .04; p.h -= (p.h - gap) * .04; }
+      }
+      let y = .02 * H;
+      for (const row of rows.reverse()) {
+        const spacing = (W - row.width) / row.list.length;
+        let x = Math.random() * spacing;
+        for (const p of row.list) {
+          p.x = x + p.dx / 2;
+          p.y = y + p.dy / 2 + Math.random() * (row.height - p.dy);
+          x += p.dx + spacing;
+        }
+        y += row.height;
+      }
+    }
+
+    const engine = Engine.create({ positionIterations: 10, velocityIterations: 7 });
+    engine.gravity.scale = H * .000006;
+    const wall = (x, y, w, h) => Bodies.rectangle(x, y, w, h, { isStatic: true });
+    Composite.add(engine.world, [
+      wall(W / 2, H + 100, W + 400, 200), wall(W / 2, -100, W + 400, 200),
+      wall(-100, H / 2, 200, H + 400), wall(W + 100, H / 2, 200, H + 400)
+    ]);
+    for (const p of parts) {
+      const { a, x, y, w, h, angle } = p;
+      p.body = Bodies.rectangle(x, y, w, h, {
+        angle, friction: .62, frictionStatic: 1.2, frictionAir: .017, restitution: .24, slop: .03
+      });
+      if (!restore) Body.setVelocity(p.body, { x: (W / 2 - x) / 148 + (Math.random() - .5) * W / 145, y: Math.random() * H / 155 });
+      Composite.add(engine.world, p.body);
+    }
+    // A wedged pair can retain compression. Inset only its images, in proportion.
+    function fit() {
+      const { Collision, Bounds } = window.Matter;
+      const sizes = new Map();
+      for (let i = 0; i < parts.length; i++) {
+        const a = parts[i].body;
+        for (let j = 0; j < i; j++) {
+          const b = parts[j].body;
+          if (!Bounds.overlaps(a.bounds, b.bounds)) continue;
+          const hit = Collision.collides(a, b);
+          if (!hit || hit.depth < .6) continue;
+          const distance = Math.abs(Vector.dot(hit.normal, Vector.sub(a.position, b.position)));
+          const factor = Math.max(.62, distance / (distance + hit.depth));
+          for (const body of [a, b]) sizes.set(body, Math.min(sizes.get(body) || 1, factor));
+        }
+      }
+      for (const { a, body, w, h } of parts) {
+        const factor = sizes.get(body) || 1;
+        a.style.width = (w - gap) * factor + 'px';
+        a.style.height = (h - gap) * factor + 'px';
+      }
+    }
+    function paint() {
+      for (const { a, body: { position, angle } } of parts) {
+        a.style.transform = 'translate(' + position.x + 'px,' + position.y + 'px) translate(-50%,-50%) rotate(' + angle + 'rad)';
+      }
+    }
+
+    let grab = null, paused = false, blocked = false, frame = 0;
+    let settled = restore, quiet = 0, elapsed = 0, previous = 0, lag = 0;
+    const step = 1000 / 120;
+    function motion() {
+      arena.dataset.motion = grab?.active ? 'dragging' : settled ? 'settled' : 'falling';
+    }
+    function simulate() {
+      // Damped spring at the actual point of contact. Use its tangential velocity, too.
+      if (grab?.active) {
+        const b = grab.body, r = Vector.rotate(grab.offset, b.angle);
+        const d = Vector.sub(Vector.sub(grab.target, b.position), r);
+        const force = {
+          x: .52 * d.x - .68 * (b.velocity.x - r.y * b.angularVelocity),
+          y: .52 * d.y - .68 * (b.velocity.y + r.x * b.angularVelocity)
+        };
+        Body.setVelocity(b, Vector.add(b.velocity, force));
+        Body.setAngularVelocity(b, b.angularVelocity * .94 + Vector.cross(r, force) * b.mass / b.inertia);
+      }
+      for (const { body: b, w, h } of parts) {
+        const max = Math.min(w, h) * (b === grab?.body ? 1.08 : .74);
+        if (b.speed > max) Body.setVelocity(b, Vector.mult(b.velocity, max / b.speed));
+        if (b.angularSpeed > .2) Body.setAngularVelocity(b, Math.sign(b.angularVelocity) * .2);
+      }
+      engine.gravity.y = clamp(1 - (elapsed - 80) / 58, .125, 1);
+      Engine.update(engine, step);
+      let moving = false;
+      for (const { body: b, w, h } of parts) {
+        // Keep the full silhouette inside even during a rapid drag against a corner.
+        const c = Math.abs(Math.cos(b.angle)), s = Math.abs(Math.sin(b.angle));
+        const dx = (w * c + h * s) / 2, dy = (w * s + h * c) / 2;
+        const x = clamp(b.position.x, dx, W - dx), y = clamp(b.position.y, dy, H - dy);
+        if (x !== b.position.x || y !== b.position.y) Body.setPosition(b, { x, y });
+        if (b.speed > .75 || b.angularSpeed > .014) moving = true;
+      }
+      quiet = moving || grab?.active ? 0 : quiet + 1;
+      if (grab?.active) elapsed = 0;
+      else if (quiet >= 18 || ++elapsed >= 238) {
+        settled = true;
+        for (const { body } of parts) {
+          Body.setVelocity(body, { x: 0, y: 0 });
+          Body.setAngularVelocity(body, 0);
+        }
+        fit();
+        motion();
+      }
+    }
+    function tick(now) {
+      lag += Math.min(50, now - previous);
+      previous = now;
+      while (lag >= step && !settled) { simulate(); lag -= step; }
+      paint();
+      frame = settled ? 0 : requestAnimationFrame(tick);
+    }
+    function start() {
+      motion();
+      if (frame || paused || settled) return;
+      previous = performance.now();
+      lag = 0;
+      frame = requestAnimationFrame(tick);
+    }
+
+    function point(e) {
+      const rect = arena.getBoundingClientRect();
+      return { x: clamp(e.clientX - rect.left, 0, W), y: clamp(e.clientY - rect.top, 0, H) };
+    }
+    function down(e) {
+      if (paused || grab || e.button !== 0 || !e.isPrimary) return;
+      blocked = false;
+      const part = parts.find(p => p.a.contains(e.target));
+      if (!part) return;
+      const { a, body } = part, origin = point(e);
+      const offset = Vector.rotate(Vector.sub(origin, body.position), -body.angle);
+      a.setPointerCapture(e.pointerId);
+      grab = { a, body, origin, offset, id: e.pointerId, threshold: e.pointerType === 'touch' ? 9 : 5 };
+    }
+    function move(e) {
+      if (!grab || e.pointerId !== grab.id) return;
+      grab.target = point(e);
+      if (grab.active || Vector.magnitude(Vector.sub(grab.target, grab.origin)) < grab.threshold) return;
+      grab.active = blocked = true;
+      grab.a.classList.add('held');
+      settled = false;
+      quiet = elapsed = 0;
+      start();
+      onDrag(true);
+    }
+    function release(e) {
+      if (!grab || (e && e.pointerId !== grab.id)) return;
+      const { a, id, active } = grab;
+      grab = null;
+      if (a.hasPointerCapture(id)) a.releasePointerCapture(id);
+      if (!active) return;
+      a.classList.remove('held');
+      motion();
+      onDrag(false);
+    }
+    function click(e) {
+      if (blocked && e.detail) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        blocked = false;
+      }
+    }
+    const listeners = {
+      pointerdown: down, pointermove: move, pointerup: release, pointercancel: release,
+      lostpointercapture: release, click, dragstart: e => e.preventDefault()
+    };
+    for (const [name, fn] of Object.entries(listeners)) arena.addEventListener(name, fn, true);
+    function pause(value) {
+      paused = value;
+      if (!paused) return start();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      release();
+    }
+    function save() {
+      return { width: W, height: H, gap, parts: parts.map(({ id, w, h, body: b }) =>
+        ({ id, w, h, x: b.position.x, y: b.position.y, angle: b.angle })) };
+    }
+    function destroy() {
+      pause(true);
+      for (const [name, fn] of Object.entries(listeners)) arena.removeEventListener(name, fn, true);
+      for (const { a } of parts) {
+        a.style.width = a.style.height = a.style.transform = '';
+      }
+      delete arena.dataset.motion;
+      Composite.clear(engine.world, false);
+      Engine.clear(engine);
+    }
+    fit();
+    paint();
+    start();
+    return { destroy, save, pause };
+  }
+
   // This is a contact sheet. Load small previews on demand, never on cover load.
-  const categories = ['all','views','drawings','models'];
+  const categories = ['all','views','drawings','models','photographs'];
   const kindOf = p => p.kind || (p.drawing ? 'drawings' : 'views');
   let indexFilter = 'all';
+  let layoutChoice, disposeIndex, suspendPile;
+  const desktop = matchMedia('(min-width:901px) and (min-height:550px) and (hover:hover) and (pointer:fine)');
+  const preferredLayout = () => layoutChoice || (desktop.matches && !reduced.matches ? 'pile' : 'grid');
   const indexItems = () => plates.filter(p=>indexFilter==='all' || kindOf(p)===indexFilter);
   function indexView() {
     const returnTo = state.from==='cover' ? labels.cover : labels.back;
@@ -216,7 +474,6 @@
           <span>${escape(project.title)}</span>
         </a>`;
     }).join('');
-    const headings = Object.entries(projects);
     return `<article class="folio archive">
       <h1 class="sr-only">${author} · ${labels.index}</h1>
       ${navigation()}
@@ -224,10 +481,19 @@
       <div class="index-content">
         <div class="archive-head">
           ${profile('index-profile')}
+          <div class="layout-picker" role="group" aria-label="${labels.layout}">
+            <h2>${labels.layout}</h2>
+            <div class="selection">
+              <button type="button" data-layout="pile" aria-controls="thumbnails">${labels.pile}</button>
+              <button type="button" data-layout="grid" aria-controls="thumbnails">${labels.grid}</button>
+              <button type="button" id="drop-again" aria-controls="thumbnails" hidden>${labels.replay}</button>
+            </div>
+          </div>
           <nav class="project-selector" aria-label="${labels.projects}">
             <h2>${labels.work}</h2>
-            <div class="selection">${groupLinks(headings)}</div>
+            <div class="selection">${groupLinks(selected)}</div>
             <h2 class="other-title">${labels.other}</h2>
+            <div class="selection">${groupLinks(other)}</div>
           </nav>
           <div class="filter" role="group" aria-label="${labels.filter}">
             <h2>${labels.filter}</h2>
@@ -246,15 +512,33 @@
             src="${source(p,'thumb')}" width="${p.width}" height="${p.height}"></a>`).join('')}
         </nav>
         <span class="sr-only" role="status" id="result-count"></span>
+        <span class="sr-only" id="drag-hint">${labels.hint}</span>
       </div>
     </article>`;
   }
   function bindIndex() {
+    const toggle = $('bio-toggle');
+    function showProfile(open) {
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? labels.lessProfile : labels.fullProfile;
+      $('profile-body').hidden = !open;
+      main.querySelector('.opening').hidden = open;
+    }
+    toggle.onclick = () => {
+      const open = $('profile-body').hidden;
+      showProfile(open);
+      if (!open && toggle.getBoundingClientRect().top < 0) toggle.scrollIntoView({block:'center'});
+    };
+    if (history.state?.indexPosition?.expanded) showProfile(true);
     const box = main.querySelector('.live-preview');
     const filters = [...main.querySelectorAll('[data-kind]')];
     const names = [...main.querySelectorAll('[data-group]')];
     const links = [...$('thumbnails').children];
     const tiles = new Map(plates.map((p,i)=>[p,links[i]]));
+    const archive = main.querySelector('.archive'), arena = $('thumbnails');
+    const picker = [...archive.querySelectorAll('[data-layout]')];
+    let simulation, held = false, mode, resize, width, height;
+    const settledPile = () => arena.dataset.motion === 'settled' ? simulation?.save() : null;
     const clear = () => {
       box.hidden = true;
       $('thumbnails').classList.remove('for-project');
@@ -262,7 +546,7 @@
     };
     function inspect(p, entireProject) {
       clear();
-      if (!p) return;
+      if (!p || held) return;
       $('project-'+p.project).classList.add('highlight');
       if (entireProject) {
         $('thumbnails').classList.add('for-project');
@@ -277,7 +561,42 @@
       $('sample-title').textContent = entireProject ? obj.subtitle : p.title;
       box.hidden = false;
     }
-    function applyFilter(value) {
+    function suspend() {
+      const keyboard = arena.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
+      simulation?.pause(document.hidden || menuOpen() || keyboard);
+    }
+    function position(layout, snapshot) {
+      cancelAnimationFrame(resize);
+      simulation?.destroy();
+      simulation = null;
+      held = false;
+      clear();
+      mode = layout === 'pile' && window.Matter && typeof makePile === 'function' ? 'pile' : 'grid';
+      const piled = mode === 'pile';
+      archive.classList.toggle('piled',piled);
+      picker[0].closest('.layout-picker').hidden = !window.Matter || typeof makePile !== 'function';
+      for (const button of picker) button.setAttribute('aria-pressed',String(button.dataset.layout===mode));
+      $('drop-again').hidden = !piled;
+      if (!piled) {
+        arena.removeAttribute('aria-describedby');
+        return;
+      }
+      arena.setAttribute('aria-describedby','drag-hint');
+      width = arena.clientWidth;
+      height = arena.clientHeight;
+      simulation = makePile(arena,links.filter(el=>!el.hidden),dragging=>{
+        held = dragging;
+        if (held) clear();
+      },snapshot);
+      // When a filter leaves only a few large tiles, increase their image
+      // resolution without downloading the originals for the contact sheet.
+      for (const [p,a] of tiles) {
+        if (!a.hidden && Math.max(a.offsetWidth,a.offsetHeight)*Math.min(devicePixelRatio,2) > 256)
+          a.querySelector('img').src = source(p,true);
+      }
+      suspend();
+    }
+    function applyFilter(value,snapshot) {
       clear();
       indexFilter = value;
       for (const btn of filters) btn.setAttribute('aria-pressed',String(btn.dataset.kind===value));
@@ -291,13 +610,58 @@
         else el.removeAttribute('href');
       }
       $('result-count').textContent = labels[value]+' · '+visible.length;
+      position(preferredLayout(),snapshot);
     }
-    for (const button of filters) button.onclick = () => applyFilter(button.dataset.kind);
+    const revealPile = () => {
+      if (simulation && arena.getBoundingClientRect().bottom > innerHeight)
+        arena.scrollIntoView({block:'end',behavior:'instant'});
+    };
+    for (const button of filters) button.onclick = () => {
+      if (button.dataset.kind !== indexFilter) applyFilter(button.dataset.kind);
+      revealPile();
+    };
+    for (const button of picker) button.onclick = () => {
+      layoutChoice = button.dataset.layout;
+      if (mode !== layoutChoice) position(layoutChoice);
+      revealPile();
+    };
+    $('drop-again').onclick = () => { position('pile'); revealPile(); };
+    const observer = new ResizeObserver(()=>{
+      if (!simulation || (arena.clientWidth === width && arena.clientHeight === height)) return;
+      cancelAnimationFrame(resize);
+      resize = requestAnimationFrame(()=>position(preferredLayout(),settledPile()));
+    });
+    const respond = e => {
+      if (e.media === reduced.media && e.matches) layoutChoice = 'grid';
+      if (mode !== preferredLayout()) position(preferredLayout());
+    };
+    observer.observe(arena);
+    desktop.addEventListener('change',respond);
+    reduced.addEventListener('change',respond);
+    document.addEventListener('visibilitychange',suspend);
+    window.addEventListener('pagehide',suspend);
+    window.addEventListener('pageshow',suspend);
+    arena.addEventListener('focusin',suspend);
+    arena.addEventListener('focusout',() => queueMicrotask(suspend));
+    arena.addEventListener('pointerdown',() => simulation?.pause(false),true);
+    suspendPile = suspend;
+    disposeIndex = () => {
+      observer.disconnect();
+      cancelAnimationFrame(resize);
+      desktop.removeEventListener('change',respond);
+      reduced.removeEventListener('change',respond);
+      document.removeEventListener('visibilitychange',suspend);
+      window.removeEventListener('pagehide',suspend);
+      window.removeEventListener('pageshow',suspend);
+      simulation?.destroy();
+      simulation = disposeIndex = suspendPile = null;
+    };
     for (const el of names.concat(links)) {
       el.addEventListener('click', e => {
         if (!el.hasAttribute('href') || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const entry = { hash:location.hash || '#index', item:el.id, offset:window.scrollY,
-          kind:indexFilter, keyboard:e.detail===0 };
+          kind:indexFilter, keyboard:e.detail===0, expanded:!$('profile-body').hidden,
+          layout:mode, snapshot:settledPile() };
         try {
           history.replaceState({indexPosition:entry},'');
           history.pushState({indexEntry:entry},'',el.hash);
@@ -322,12 +686,13 @@
       const visible = links.filter(t=>!t.hidden);
       const index = visible.indexOf(e.target);
       if (index===-1) return;
-      const columns = getComputedStyle($('thumbnails')).gridTemplateColumns.split(' ').length;
+      const columns = mode==='pile' ? 1 : getComputedStyle(arena).gridTemplateColumns.split(' ').length;
       const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns, Home:-index, End:visible.length-index-1};
       e.preventDefault();
       visible[Math.max(0,Math.min(index+step[e.key],visible.length-1))].focus();
     };
-    applyFilter(indexFilter);
+    const prior = history.state?.indexPosition;
+    applyFilter(indexFilter,prior?.layout===preferredLayout() && prior.kind===indexFilter ? prior.snapshot : null);
   }
 
   const sourceLink = ([name, href]) => href
@@ -356,22 +721,65 @@
       </div>
     </div>`);
   }
-  function preview(key) {
-    coverKey = key;
+  const frameOf = p => main.querySelector('[data-frame="'+p.id+'"]');
+  const adjacent = step => slides[(slides.indexOf(current)+step+slides.length)%slides.length];
+  function stopClock() {
+    clearTimeout(advanceTimer);
+    clearTimeout(preloadTimer);
+  }
+  function schedule() {
+    stopClock();
     if (!$('cover')) return;
-    $('cover').dataset.cover = key;
-    for (const image of main.querySelectorAll('[data-image]')) {
-      const selected = image.dataset.image === key;
-      if (selected) {
-        const full = source(first(key),false);
-        if (image.getAttribute('src') !== full) {
-          image.setAttribute('fetchpriority','high');
-          image.src = full;
-        }
+    const button = $('playback');
+    button.title = playing ? labels.pause : labels.play;
+    button.setAttribute('aria-label',button.title);
+    button.dataset.playing = String(playing);
+    $('scene-name').setAttribute('aria-live',playing ? 'off' : 'polite');
+    if (!playing || menuOpen() || $('cover').classList.contains('frost-preview') || document.hidden || hovered || gesture) return;
+    preloadTimer = setTimeout(() => {
+      const next = adjacent(1), img = frameOf(next);
+      if (img && !navigator.connection?.saveData) img.src = source(next, false);
+    }, 2000);
+    advanceTimer = setTimeout(() => turn(1), interval);
+  }
+  function setPlaying(on) {
+    playing = on;
+    schedule();
+  }
+  function preview(p) {
+    const frame = $('cover');
+    if (!frame) return;
+    const img = frameOf(p);
+    current = p;
+    const show = () => {
+      if (p !== current || !frame.isConnected) return;
+      frame.dataset.cover = p.project;
+      frame.dataset.active = p.id;
+      if (!img.classList.contains('on')) img.style.removeProperty('object-position');
+      for (const el of main.querySelectorAll('[data-frame]')) el.classList.toggle('on',el === img);
+      for (const item of main.querySelectorAll('[data-portfolio]')) {
+        if (item.dataset.portfolio === p.project) item.setAttribute('aria-current','true');
+        else item.removeAttribute('aria-current');
       }
-      image.classList.toggle('on', selected);
+      $('scene-name').textContent = projectOf(p).title+' · '+p.title+'. '+p.alt;
+      schedule();
+    };
+    const src = source(p,false);
+    if (img.getAttribute('src') !== src) {
+      img.fetchPriority = 'high';
+      img.src = src;
+    }
+    if (img.complete && img.naturalWidth) show();
+    else {
+      // A slow frame must not expose the bare background between two views.
+      schedule();
+      img.onload = () => { img.onload = null; show(); };
     }
   }
+  document.addEventListener('visibilitychange',schedule);
+  window.addEventListener('pagehide',stopClock);
+  window.addEventListener('pageshow',schedule);
+  reduced.addEventListener('change', e => { if (e.matches) setPlaying(false); });
   function setSide(reverse) {
     const spread = $('spread');
     if (!spread) return;
@@ -404,6 +812,12 @@
     catch { location.hash = hash; }
   }
   const menuOpen = () => $('menu')?.getAttribute('aria-expanded') === 'true';
+  function previewGlass(on) {
+    const frame = main.querySelector('.folio');
+    if (!frame || frame.classList.contains('frost-preview') === on) return;
+    frame.classList.toggle('frost-preview', on);
+    if (state.view === 'cover') schedule();
+  }
   let openedBy;
   function revealCurrentPlate() {
     const list = $('navigation');
@@ -418,19 +832,45 @@
     const frame = main.querySelector('.folio');
     if (open) openedBy = trigger || $('menu');
     frame.classList.toggle('unfolded', open);
+    frame.classList.remove('frost-preview');
     $('menu').setAttribute('aria-expanded', String(open));
     frame.querySelector('.count')?.setAttribute('aria-expanded', String(open));
     frame.querySelector('#about')?.setAttribute('aria-expanded', String(open));
     $('menu').setAttribute('aria-label', author + ' · ' + (open ? labels.close : labels.menu));
     $('navigation').inert = !open;
-    for (const el of frame.querySelectorAll('.stage,.verso,.page-head,.folio-line,.body-copy,.back,.switch-cover,.cover-head,.index-content')) el.inert = open;
+    suspendPile?.();
+    for (const el of frame.querySelectorAll('.stage,.verso,.page-head,.folio-line,.body-copy,.back,.switch-cover,.cover-head,#transport,.cover-projects,.index-content')) el.inert = open;
+    if (state.view === 'cover') {
+      hovered = false;
+      schedule();
+    }
     if (!open && openedBy?.isConnected && !document.activeElement.closest('.byline')) {
       openedBy.focus({preventScroll:true});
     }
   }
   function bindPage() {
     const frame = main.querySelector('.folio');
-    // No hover, focus or page load can enable the glass. It belongs to the menu.
+    // Preview only after mouse movement. A tap, keyboard focus or a stationary
+    // pointer on a newly loaded page must never leave a translucent overlay.
+    const name = $('menu');
+    let dismissed = false;
+    name.onpointermove = e => {
+      if (e.pointerType === 'mouse' && !e.buttons && !dismissed && !menuOpen()) previewGlass(true);
+    };
+    name.onpointerleave = name.onpointercancel = () => {
+      dismissed = false;
+      previewGlass(false);
+    };
+    name.onpointerdown = () => { dismissed = true; };
+    frame.addEventListener('keydown', e => {
+      if (!frame.classList.contains('frost-preview')) return;
+      dismissed = true;
+      previewGlass(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
     for (const button of frame.querySelectorAll('#menu,#about,[data-contents]')) {
       button.onclick = event => {
         const open = !menuOpen();
@@ -468,24 +908,38 @@
     }
     if (state.view === 'index') bindIndex();
     if (state.view !== 'cover') return;
+    $('playback').onclick = () => setPlaying(!playing);
     $('switch-cover').onclick = () => turn(1);
+    frame.addEventListener('focusin', e => {
+      if (e.target.matches(':focus-visible') && !menuOpen()) setPlaying(false);
+    });
     for (const row of frame.querySelectorAll('[data-portfolio]')) {
       row.onpointerenter = e => {
-        if (e.pointerType === 'mouse') preview(row.dataset.portfolio);
+        if (e.pointerType !== 'mouse' || gesture) return;
+        hovered = true;
+        preview(first(row.dataset.portfolio));
       };
-      row.onfocus = () => preview(row.dataset.portfolio);
+      row.onpointerleave = () => { hovered = false; schedule(); };
+      row.onfocus = () => {
+        if (row.matches(':focus-visible')) preview(first(row.dataset.portfolio));
+      };
     }
+    preview(current);
   }
   const views = {cover, plates:reader, project:reader, index:indexView, colophon};
   function render(restoreId) {
     const {view, p} = state;
+    stopClock();
+    disposeIndex?.();
+    gesture = null;
+    hovered = false;
     document.title = (isReading() ? [projectOf(p).title, p.title] : [labels[view]]).concat(author).join(' · ');
     main.className = 'page-' + view;
     main.innerHTML = views[view]();
     bindPage();
     if (restoreId && $(restoreId)) $(restoreId).focus({preventScroll:true});
     if (isReading()) {
-      if (projects[p.project]) coverKey = p.project;
+      if (!projectOf(p).other) current = slides.includes(p) ? p : first(p.project);
       if (p.drawing) loadDetail(p, $('print').querySelector('img'));
       const next = sequence();
       const preload = new Image();
@@ -517,7 +971,7 @@
     catch { location.replace(hash); }
   }
   function turn(step) {
-    if (state.view === 'cover') return preview(coverKeys[(coverKeys.indexOf(coverKey) + step + coverKeys.length) % coverKeys.length]);
+    if (state.view === 'cover') return preview(adjacent(step));
     const set = sequence();
     const n = (set.indexOf(state.p) + step + set.length) % set.length;
     replace(link(state.view, set[n]));
@@ -529,26 +983,73 @@
     const step = e.target.closest('[data-step]');
     if (step) turn(Number(step.dataset.step));
   });
-  let swipeStart = null, suppressClick = false;
-  main.addEventListener('touchstart', e => {
-    swipeStart = !menuOpen() && e.touches.length === 1 && (isReading() || state.view === 'cover') &&
-      !e.target.closest('a, .pager, .figure-list') ? e.touches[0] : null;
-    suppressClick = false;
-  }, {passive:true});
-  main.addEventListener('touchend', e => {
-    if (!swipeStart) return;
-    const dx = e.changedTouches[0].clientX - swipeStart.clientX;
-    const dy = e.changedTouches[0].clientY - swipeStart.clientY;
-    swipeStart = null;
-    if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.6)) {
+  // One finger explores one image. Only the arrows (or a click on the
+  // overview) can turn a page. Keep the offset as a fraction across resizes.
+  let suppressClick = false;
+  main.addEventListener('pointerdown', e => {
+    if (gesture && gesture.id !== e.pointerId) {
       suppressClick = true;
-      turn(dx > 0 ? -1 : 1);
-      setTimeout(() => suppressClick = false, 350);
+      gesture = null;
+      schedule();
+      return;
     }
-  }, {passive:true});
-  main.addEventListener('touchcancel', () => {swipeStart = null;});
+    if (!e.isPrimary || e.button !== 0) return;
+    suppressClick = false;
+    if (menuOpen() || dialog.open) return;
+    const hit = e.target.closest('#switch-cover,#print,[data-portfolio]');
+    if (!hit || (hit.dataset.portfolio && e.pointerType === 'mouse')) return;
+    const cover = state.view === 'cover';
+    const img = main.querySelector(cover ? '.scene img.on' : '#print img');
+    if (!img) return;
+    const p = cover ? plates.find(p => p.id === img.dataset.frame) : state.p;
+    const range = Math.max(0, img.clientHeight * p.width / p.height - img.clientWidth);
+    const [x,y] = getComputedStyle(img).objectPosition.split(' ');
+    gesture = {id:e.pointerId, cover, img, p, range, x:e.clientX, y:e.clientY,
+      left:parseFloat(x) * range / 100, vertical:y, moved:false};
+    hit.setPointerCapture(e.pointerId);
+    stopClock();
+  });
+  function moveImage(e) {
+    const g = gesture;
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX-g.x, dy = e.clientY-g.y;
+    if (!g.moved) {
+      if (Math.max(Math.abs(dx),Math.abs(dy)) < 6) return;
+      suppressClick = true;
+      if (Math.abs(dx) <= Math.abs(dy)) return;
+      g.moved = true;
+      if (g.cover) {
+        current = g.p;
+        setPlaying(false);
+      }
+      // Drawings start fully fitted on paper. A deliberate phone drag
+      // enlarges a wide sheet to its available height for close reading.
+      if (g.range && !g.cover && !g.p.bleed &&
+          (e.pointerType === 'touch' || matchMedia('(max-width:900px)').matches)) {
+        g.img.classList.add('exploring');
+      }
+    }
+    if (!g.range || !(g.cover || g.p.bleed || g.img.classList.contains('exploring'))) return;
+    const left = clamp(g.left-dx,0,g.range);
+    g.img.style.objectPosition = (100*left/g.range)+'% '+g.vertical;
+  }
+  main.addEventListener('pointermove',moveImage);
+  function finishGesture(e) {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    if (e.type === 'pointerup') moveImage(e);
+    else suppressClick = true;
+    gesture = null;
+    schedule();
+  }
+  main.addEventListener('pointerup',finishGesture);
+  main.addEventListener('pointercancel',finishGesture);
+  main.addEventListener('lostpointercapture',finishGesture);
   main.addEventListener('click', e => {
-    if (suppressClick && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (suppressClick && e.detail) {
+      suppressClick = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
   }, true);
   document.addEventListener('keydown', e => {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
@@ -569,6 +1070,7 @@
       return;
     }
     if (state.view === 'cover') {
+      if (e.key === 'Tab') setPlaying(false);
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); turn(e.key === 'ArrowLeft' ? -1 : 1); }
       return;
     }
@@ -640,7 +1142,12 @@
       $(id).title = labels[key];
       $(id).setAttribute('aria-label', labels[key]);
     }
-    large.alt = $('print').querySelector('img').alt;
+    const original = $('print').querySelector('img');
+    large.alt = original.alt;
+    if (original.classList.contains('exploring')) {
+      original.classList.remove('exploring');
+      original.style.removeProperty('object-position');
+    }
     large.src = source(p, true);
     loadDetail(p, large);
     field.classList.toggle('drawing', !!p.drawing);
@@ -681,6 +1188,10 @@
     if (!dragged && distance(pt,start) < 5) return;
     dragged = true;
     if (points.size === 1) {
+      if (e.pointerType === 'touch' && scale === 1 && base.w > base.h &&
+          Math.abs(pt.x-start.x) > Math.abs(pt.y-start.y)) {
+        zoomBy(field.clientHeight/base.h);
+      }
       pan.x += pt.x - old.x;
       pan.y += pt.y - old.y;
       drawZoom();
