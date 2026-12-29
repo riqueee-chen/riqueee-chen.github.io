@@ -812,9 +812,28 @@
     catch { location.hash = hash; }
   }
   const menuOpen = () => $('menu')?.getAttribute('aria-expanded') === 'true';
+  // WebKit can't interpolate a filter reference. Fade a second, already
+  // filtered view of the same local image instead, preserving any pan.
+  function prepareGlass(frame) {
+    if (!CSS.supports('-webkit-backdrop-filter','blur(1px)')) return;
+    const pane = frame.querySelector('.glass');
+    if (!frame.matches('#cover,.bleed:not(.reverse-side,[data-plate="ow-oculus"])')) {
+      pane.replaceChildren();
+      return;
+    }
+    const image = frame.querySelector('.scene img.on,.stage img');
+    const copy = pane.firstElementChild || new Image();
+    copy.className = 'frost-copy';
+    copy.alt = '';
+    copy.draggable = false;
+    copy.style.objectPosition = getComputedStyle(image).objectPosition;
+    if (copy.src !== image.src) copy.src = image.src;
+    if (!copy.isConnected) pane.append(copy);
+  }
   function previewGlass(on) {
     const frame = main.querySelector('.folio');
     if (!frame || frame.classList.contains('frost-preview') === on) return;
+    if (on) prepareGlass(frame);
     frame.classList.toggle('frost-preview', on);
     if (state.view === 'cover') schedule();
   }
@@ -830,7 +849,10 @@
   }
   function showMenu(open, trigger) {
     const frame = main.querySelector('.folio');
-    if (open) openedBy = trigger || $('menu');
+    if (open) {
+      openedBy = trigger || $('menu');
+      prepareGlass(frame);
+    }
     frame.classList.toggle('unfolded', open);
     frame.classList.remove('frost-preview');
     $('menu').setAttribute('aria-expanded', String(open));
@@ -853,16 +875,27 @@
     // Preview only after mouse movement. A tap, keyboard focus or a stationary
     // pointer on a newly loaded page must never leave a translucent overlay.
     const name = $('menu');
-    let dismissed = false;
+    let dismissed = false, dwell;
+    function cancelDwell() {
+      clearTimeout(dwell);
+      dwell = undefined;
+    }
     name.onpointermove = e => {
-      if (e.pointerType === 'mouse' && !e.buttons && !dismissed && !menuOpen()) previewGlass(true);
+      if (e.pointerType !== 'mouse' || e.buttons || dismissed || dwell ||
+          menuOpen() || frame.classList.contains('frost-preview')) return;
+      dwell = setTimeout(() => {
+        dwell = undefined;
+        if (name.isConnected && name.matches(':hover') && !menuOpen() && !document.hidden) previewGlass(true);
+      }, 200);
     };
     name.onpointerleave = name.onpointercancel = () => {
+      cancelDwell();
       dismissed = false;
       previewGlass(false);
     };
-    name.onpointerdown = () => { dismissed = true; };
+    name.onpointerdown = () => { cancelDwell(); dismissed = true; };
     frame.addEventListener('keydown', e => {
+      cancelDwell();
       if (!frame.classList.contains('frost-preview')) return;
       dismissed = true;
       previewGlass(false);
@@ -1161,7 +1194,11 @@
   dialog.addEventListener('close', () => {
     if (!dialog.open) { points.clear(); large.removeAttribute('src'); }
   });
-  window.addEventListener('resize', () => { if (dialog.open) fit(); });
+  window.addEventListener('resize', () => {
+    if (dialog.open) fit();
+    const open = main.querySelector('.folio:is(.frost-preview,.unfolded)');
+    if (open) prepareGlass(open);
+  });
   const local = e => {
     const rect = field.getBoundingClientRect();
     return {x:e.clientX - rect.left - rect.width/2, y:e.clientY - rect.top - rect.height/2};

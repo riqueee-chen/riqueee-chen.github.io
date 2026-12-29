@@ -126,6 +126,9 @@ body:has(.folio.unfolded) {overflow:hidden}
   transition-delay:0s;
 }
 .unfolded .glass {pointer-events:auto}
+.frost-preview .glass {
+  transition:opacity .56s cubic-bezier(.32,0,.26,1),visibility 0s;
+}
 .reading .glass {background:rgb(255 255 255 / 44%)}
 [data-plate="ow-oculus"].reading .glass {background:rgb(255 255 255 / 60%)}
 .reading.reverse-side .glass {background:rgb(255 237 52 / 40%)}
@@ -497,19 +500,23 @@ dialog[open] {display:grid;grid-template-rows:1fr auto}
   .plate-label {padding-top:36px}
   .cover-projects {font-size:.95em}
 }
-/* Some WebKit compositors accept backdrop-filter without painting it over
-   accelerated pictures. Split the radius between the artwork and the pane. */
+/* WebKit sometimes omits the backdrop blur over accelerated pictures.
+   Cross-fade the edge-preserving blur with the pane for full-bleed images. */
 @supports (-webkit-backdrop-filter:blur(1px)) {
   :root {--frost:blur(8px) saturate(112%)}
-  .folio :is(.scene,.stage,.verso,.index-content,.body-copy) {transition:filter .28s}
-  :is(.unfolded,.frost-preview) :is(.scene,.stage,.verso,.index-content,.body-copy) {
+  .folio :is(.stage,.verso,.index-content,.body-copy) {transition:filter .28s}
+  .frost-preview :is(.stage,.verso,.index-content,.body-copy) {
+    transition:filter .56s cubic-bezier(.32,0,.26,1);
+  }
+  :is(.unfolded,.frost-preview) :is(.verso,.index-content,.body-copy),
+  :is(.unfolded,.frost-preview):is(.sheet,[data-plate="ow-oculus"]) .stage {
     filter:blur(20px) saturate(112%);
   }
-  /* Continue the outer pixels past the frame instead of mixing in transparent
-     pixels. Keep the same crop and pan position as the unfiltered image. */
-  :is(.unfolded,.frost-preview):is(#cover,.bleed) :is(.scene,.stage) {
+  .glass .frost-copy {
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
     filter:url("#frost-edge") saturate(112%);
   }
+  .glass:not(:empty)::after {content:"";position:absolute;inset:0;background:inherit}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   :is(.unfolded,.frost-preview) :is(.scene,.stage,.verso,.index-content,.body-copy) {filter:var(--frost)}
