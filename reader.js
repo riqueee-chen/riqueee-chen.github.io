@@ -1,6 +1,8 @@
 (() => {
   'use strict';
-  const { author, projects, plates } = catalogue;
+  const { author, projects, plates, ui, bio, contact, photoCredits } = catalogue;
+  const projectOf = p => projects[p.project];
+  const readers = ['plates','project'];
   const $ = id => document.getElementById(id);
   const main = $('main'), dialog = $('viewer'), field = $('viewfield'), large = $('large');
   const icon = (id, cls = '') => '<svg viewBox="0 0 ' + (id==='next' ? '40 20' : id==='out' ? '20 20' : '22 22') + '" class="icon ' + cls + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
@@ -10,7 +12,7 @@
     back: 'Back', open: 'View project', prev: 'Previous plate', next: 'Next plate',
     expand: 'Enlarge', close: 'Close', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
     fit: 'Fit to screen', sources: 'Image credits', design: 'Design', figures: 'Project plates',
-    note: 'Text', image: 'Image'
+    note: 'Text', image: 'Image', ...ui
   };
   const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
     .replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -25,10 +27,10 @@
     }
     const [view, id, from, side] = route.split('/');
     return {
-      view: ['plates', 'project', 'index', 'colophon'].includes(view) ? view : 'cover',
+      view: [...readers,'index','colophon'].includes(view) ? view : 'cover',
       p: plates.find(i => i.id === id) || plates[0],
-      from: ['project', 'cover'].includes(from) ? from : id ? 'plates' : 'cover',
-      reverse: ['project','plates'].includes(view) ? from === 'text' : side === 'text'
+      from: ['project','cover'].includes(from) ? from : id ? 'plates' : 'cover',
+      reverse: readers.includes(view) ? from === 'text' : side === 'text'
     };
   }
   let state = locationState();
@@ -43,13 +45,13 @@
     return state.view === 'project' ? plates.filter(item => item.project === state.p.project) : plates;
   }
   function source(p, small) {
-    const file = p.id + (small ? '-sm.webp' : '.webp');
+    const file = p.id + (small === 'thumb' ? '-xs.webp' : small ? '-sm.webp' : '.webp');
     return 'assets/plates/' + file;
   }
   const first = key => plates.find(item => item.project === key);
   const coverKeys = Object.keys(projects);
   let coverKey = coverKeys.at(-1);
-  const isReading = () => ['project','plates'].includes(state.view);
+  const isReading = () => readers.includes(state.view);
   const origin = () => ['index','colophon'].includes(state.view) ? state.from : state.view;
   function byline() {
     return `<div class="byline">
@@ -59,7 +61,7 @@
     </div>`;
   }
   function plateLinks() {
-    const {p, view} = state, project = projects[p.project];
+    const {p, view} = state, project = projectOf(p);
     const rows = (items, start = 1) => items.map((item, i) =>
       `<a href="${link(view,item)}" id="item-${item.id}" ${item === p ? 'aria-current="page"' : ''}>
         <span>${escape(item.title)}</span><span>${i + start}</span></a>`).join('');
@@ -74,21 +76,21 @@
     return `<div class="plate-directory">
       <div class="details">
         <h2>${project.title}</h2>
-        <p>${project.subtitle}</p><p>${project.place}</p>
+        <p>${escape(project.subtitle)}</p><p>${escape(project.place)}</p>
       </div>
       <nav class="figure-list" aria-label="${labels.figures}">${rows(sequence())}</nav>
-      <p class="project-intro">${escape(project.intro)}</p>
+      ${project.intro ? `<p class="project-intro">${escape(project.intro)}</p>` : ''}
     </div>`;
   }
   function navigation() {
     const {p,view} = state;
-    const pages = ['cover','index','plates','colophon'].filter(key => key !== view);
+    const pages = ['cover','index','colophon'].filter(key => key !== view);
     return `<div class="glass" aria-hidden="true"></div>
       <div id="navigation" inert>
         <nav id="menu-links" aria-label="${labels.menu}">
           ${pages.map(key => `<a id="nav-${key}" href="${link(key,p,origin())}">${labels[key]}</a>`).join('')}
         </nav>
-        ${isReading() ? plateLinks() : ''}
+        ${isReading() ? plateLinks() : view === 'cover' ? profile('menu-profile') : ''}
       </div>`;
   }
   function cover() {
@@ -96,10 +98,15 @@
       <h1 class="sr-only">${author} · ${labels.cover}</h1>
       <div class="scene" aria-hidden="true">${coverKeys.map(key => {
         const plate = first(key);
-        return `<img class="${key === coverKey ? 'on' : ''}" src="${source(plate, false)}" alt="" data-image="${key}" draggable="false"
+        return `<img class="${key === coverKey ? 'on' : ''}" src="${source(plate, key !== coverKey)}" alt="" data-image="${key}" draggable="false"
           fetchpriority="${key === coverKey ? 'high' : 'low'}">`;
       }).join('')}</div>
       <button class="switch-cover" type="button" id="switch-cover" aria-label="${labels.change}"></button>
+      <nav class="cover-head" aria-label="${labels.menu}">
+        <a id="quick-index" href="#index"><span class="grid-sign" aria-hidden="true"></span>${labels.index}</a>
+        <button type="button" id="about" aria-expanded="false" aria-controls="navigation">${labels.about}</button>
+        ${contactLink(labels.contact,'quick-contact')}
+      </nav>
       ${navigation()}
       <footer class="cover-band">
         ${byline()}
@@ -147,7 +154,7 @@
   }
   function reader() {
     const {p,view} = state;
-    const current = projects[p.project], caption = escape(p.title);
+    const current = projectOf(p), caption = escape(p.title);
     const set = sequence(), n = set.indexOf(p) + 1;
     const group = view === 'plates';
     const name = group ? labels.plates : current.title;
@@ -155,7 +162,7 @@
       ${art(p)}
       ${verso(p)}
       <div class="page-head">
-        ${closeTitle(name, 'cover')}
+        ${closeTitle(name, history.state?.indexEntry ? 'index' : 'cover')}
         <button class="count" type="button" data-contents aria-controls="navigation" aria-expanded="false" aria-label="${labels.figures} · ${n}/${set.length}" title="${labels.figures}">
           <span aria-live="polite">${n}/${set.length}</span>
         </button>
@@ -183,26 +190,168 @@
       <footer class="cover-band">${byline()}<a class="back" href="${link(state.from)}">${icon('next','reverse')}${(state.from === 'project' ? labels.back : labels[state.from])}</a></footer>
     </article>`;
   }
-  function indexView() {
-    return leaf(`<ol class="directory">${Object.entries(projects).map(([key,item]) => {
-      const target = state.p.project === key ? state.p : first(key);
-      return `<li><a class="entry" id="project-${key}" href="${link('project',target)}">
-        <div><h2>${item.title}</h2><p>${item.subtitle}</p></div>
-        <span class="entry-place">${item.place}</span>
-        <span class="project-key">${key}</span></a></li>`;
-    }).join('')}</ol>`);
+  function contactLink(text, id) {
+    return `<a id="${id}" class="contact-link" href="${escape(contact.href)}"
+        ${contact.href.startsWith('https:') ? 'target="_blank" rel="noopener noreferrer"' : ''}>
+        ${escape(text)}${icon('out')}</a>`;
   }
+  function profile(cls) {
+    return `<div class="${cls}">
+      <div class="statement">${bio.map(line=>`<p>${escape(line)}</p>`).join('')}</div>
+      <div class="get-in-touch"><span>${labels.contact}</span>${contactLink(contact.name,cls+'-contact')}</div>
+    </div>`;
+  }
+
+  // This is a contact sheet. Load small previews on demand, never on cover load.
+  const categories = ['all','views','drawings','models'];
+  const kindOf = p => p.kind || (p.drawing ? 'drawings' : 'views');
+  let indexFilter = 'all';
+  const indexItems = () => plates.filter(p=>indexFilter==='all' || kindOf(p)===indexFilter);
+  function indexView() {
+    const returnTo = state.from==='cover' ? labels.cover : labels.back;
+    const groupLinks = (entries) => entries.map(([key,project]) => {
+      const p = first(key);
+      return `<a id="project-${key}" class="entry" data-group="${key}"
+          href="#project/${p.id}">
+          <span>${escape(project.title)}</span>
+        </a>`;
+    }).join('');
+    const headings = Object.entries(projects);
+    return `<article class="folio archive">
+      <h1 class="sr-only">${author} · ${labels.index}</h1>
+      ${navigation()}
+      <div class="index-corner">${byline()}</div>
+      <div class="index-content">
+        <div class="archive-head">
+          ${profile('index-profile')}
+          <nav class="project-selector" aria-label="${labels.projects}">
+            <h2>${labels.work}</h2>
+            <div class="selection">${groupLinks(headings)}</div>
+            <h2 class="other-title">${labels.other}</h2>
+          </nav>
+          <div class="filter" role="group" aria-label="${labels.filter}">
+            <h2>${labels.filter}</h2>
+            <div class="selection">${categories.map(key=>`<button type="button" aria-pressed="false"
+                data-kind="${key}" aria-controls="thumbnails">${escape(labels[key])}</button>`).join('')}</div>
+          </div>
+          <a class="dismiss-index" href="${link(state.from)}" id="return">${returnTo}${icon('close')}</a>
+        </div>
+        <figure class="live-preview" hidden aria-hidden="true">
+          <img id="sample" alt="">
+          <figcaption id="sample-title"></figcaption>
+        </figure>
+        <nav id="thumbnails" aria-label="${labels.index}">
+          ${plates.map(p=>`<a href="#project/${p.id}" id="thumb-${p.id}" data-id="${p.id}"
+            aria-label="${escape(projectOf(p).title+' · '+p.title)}"><img draggable="false" alt=""
+            src="${source(p,'thumb')}" width="${p.width}" height="${p.height}"></a>`).join('')}
+        </nav>
+        <span class="sr-only" role="status" id="result-count"></span>
+      </div>
+    </article>`;
+  }
+  function bindIndex() {
+    const box = main.querySelector('.live-preview');
+    const filters = [...main.querySelectorAll('[data-kind]')];
+    const names = [...main.querySelectorAll('[data-group]')];
+    const links = [...$('thumbnails').children];
+    const tiles = new Map(plates.map((p,i)=>[p,links[i]]));
+    const clear = () => {
+      box.hidden = true;
+      $('thumbnails').classList.remove('for-project');
+      main.querySelectorAll('.highlight').forEach(el=>el.classList.remove('highlight'));
+    };
+    function inspect(p, entireProject) {
+      clear();
+      if (!p) return;
+      $('project-'+p.project).classList.add('highlight');
+      if (entireProject) {
+        $('thumbnails').classList.add('for-project');
+        for(const [item,el] of tiles) if(item.project===p.project) el.classList.add('highlight');
+      } else tiles.get(p).classList.add('highlight');
+      if (!matchMedia('(hover:hover) and (min-width:901px) and (min-height:565px)').matches) return;
+      const img = $('sample');
+      img.src = source(p,true);
+      img.width = p.width;
+      img.height = p.height;
+      const obj = projectOf(p);
+      $('sample-title').textContent = entireProject ? obj.subtitle : p.title;
+      box.hidden = false;
+    }
+    function applyFilter(value) {
+      clear();
+      indexFilter = value;
+      for (const btn of filters) btn.setAttribute('aria-pressed',String(btn.dataset.kind===value));
+      const visible = indexItems();
+      const set = new Set(visible);
+      for (const [p,a] of tiles) a.hidden = !set.has(p);
+      for (const el of names) {
+        const p = visible.find(thumb=>thumb.project===el.dataset.group);
+        el.setAttribute('aria-disabled',String(!p));
+        if (p) el.href = '#project/'+p.id;
+        else el.removeAttribute('href');
+      }
+      $('result-count').textContent = labels[value]+' · '+visible.length;
+    }
+    for (const button of filters) button.onclick = () => applyFilter(button.dataset.kind);
+    for (const el of names.concat(links)) {
+      el.addEventListener('click', e => {
+        if (!el.hasAttribute('href') || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const entry = { hash:location.hash || '#index', item:el.id, offset:window.scrollY,
+          kind:indexFilter, keyboard:e.detail===0 };
+        try {
+          history.replaceState({indexPosition:entry},'');
+          history.pushState({indexEntry:entry},'',el.hash);
+        }
+        catch { return; }
+        e.preventDefault();
+        navigate();
+      });
+      const previewItem = () => {
+        const isName = !!el.dataset.group;
+        const p = isName ? indexItems().find(item=>item.project===el.dataset.group)
+          : plates.find(item=>item.id===el.dataset.id);
+        inspect(p, isName);
+      };
+      el.onpointerenter = e=>{if (e.pointerType==='mouse') previewItem();};
+      el.onpointerleave = clear;
+      el.onfocus = ()=>{if (el.matches(':focus-visible')) previewItem();};
+      el.onblur = clear;
+    }
+    $('thumbnails').onkeydown = e => {
+      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+      const visible = links.filter(t=>!t.hidden);
+      const index = visible.indexOf(e.target);
+      if (index===-1) return;
+      const columns = getComputedStyle($('thumbnails')).gridTemplateColumns.split(' ').length;
+      const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns, Home:-index, End:visible.length-index-1};
+      e.preventDefault();
+      visible[Math.max(0,Math.min(index+step[e.key],visible.length-1))].focus();
+    };
+    applyFilter(indexFilter);
+  }
+
   const sourceLink = ([name, href]) => href
-    ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${name}${icon('out')}</a>`
-    : `<span>${name}</span>`;
+    ? `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(name)}${icon('out')}</a>`
+    : `<span>${escape(name)}</span>`;
+  function imageSources() {
+    return `<details class="photographs">
+      <summary>${labels.photos} (${photoCredits.length})</summary>
+      <ol>${photoCredits.map(([name,href,licence,terms,changes,source,title])=>`<li>
+          <div class="photographer">${escape(name)}</div>
+          <a class="photo-source" href="${escape(href)}" target="_blank" rel="noopener noreferrer" title="${escape(title)}">${escape(source)}${icon('out')}</a>
+          <div>${sourceLink([licence,terms])}</div><div>${escape(changes)}</div>
+        </li>`).join('')}</ol>
+    </details>`;
+  }
   function colophon() {
     return leaf(`<div class="credits">
-      <div><h2>${labels.design}</h2><p>${author}</p></div>
+      <div><h2>${labels.design}</h2><p>${author}</p>${contactLink(contact.name,'credits-contact')}</div>
       <div class="credit-groups"><h2>${labels.sources}</h2>
-        ${Object.entries(projects).map(([key,item]) => `<section>
+        ${Object.entries(projects).filter(([,item])=>item.role || item.sources.length).map(([key,item]) => `<section>
           <h3>${item.title}</h3>
           ${item.role ? `<p class="role">${item.role.map(escape).join('<br>')}</p>` : ''}
           <ul>${item.sources.map(s => '<li>' + sourceLink(s) + '</li>').join('')}</ul>
+          ${key==='02' ? imageSources() : ''}
         </section>`).join('')}
       </div>
     </div>`);
@@ -212,7 +361,15 @@
     if (!$('cover')) return;
     $('cover').dataset.cover = key;
     for (const image of main.querySelectorAll('[data-image]')) {
-      image.classList.toggle('on', image.dataset.image === key);
+      const selected = image.dataset.image === key;
+      if (selected) {
+        const full = source(first(key),false);
+        if (image.getAttribute('src') !== full) {
+          image.setAttribute('fetchpriority','high');
+          image.src = full;
+        }
+      }
+      image.classList.toggle('on', selected);
     }
   }
   function setSide(reverse) {
@@ -230,9 +387,12 @@
     $('flip').textContent = reverse ? labels.image : labels.note;
     $('flip').title = (reverse ? 'Return to image' : 'Read the text') + ' (T)';
     if ($('enter')) $('enter').href = link('project') + (reverse ? '/text' : '');
+    for (const dest of ['index','colophon']) {
+      $('nav-'+dest).href = link(dest,state.p,state.view);
+    }
     for (const btn of spread.querySelectorAll('[data-flip]')) btn.setAttribute('aria-expanded', String(reverse));
     $('plate-name').title = $('flip').title;
-    document.title = [projects[state.p.project].title, state.p.title, reverse ? labels.note : '', author].filter(Boolean).join(' · ');
+    document.title = [projectOf(state.p).title, state.p.title, reverse ? labels.note : '', author].filter(Boolean).join(' · ');
   }
   function flip() {
     if (!isReading() || menuOpen() || dialog.open) return;
@@ -260,9 +420,10 @@
     frame.classList.toggle('unfolded', open);
     $('menu').setAttribute('aria-expanded', String(open));
     frame.querySelector('.count')?.setAttribute('aria-expanded', String(open));
+    frame.querySelector('#about')?.setAttribute('aria-expanded', String(open));
     $('menu').setAttribute('aria-label', author + ' · ' + (open ? labels.close : labels.menu));
     $('navigation').inert = !open;
-    for (const el of frame.querySelectorAll('.stage,.verso,.page-head,.folio-line,.body-copy,.back,.switch-cover')) el.inert = open;
+    for (const el of frame.querySelectorAll('.stage,.verso,.page-head,.folio-line,.body-copy,.back,.switch-cover,.cover-head,.index-content')) el.inert = open;
     if (!open && openedBy?.isConnected && !document.activeElement.closest('.byline')) {
       openedBy.focus({preventScroll:true});
     }
@@ -270,12 +431,12 @@
   function bindPage() {
     const frame = main.querySelector('.folio');
     // No hover, focus or page load can enable the glass. It belongs to the menu.
-    for (const button of frame.querySelectorAll('#menu,[data-contents]')) {
+    for (const button of frame.querySelectorAll('#menu,#about,[data-contents]')) {
       button.onclick = event => {
         const open = !menuOpen();
         showMenu(open, button);
         if (open && !event.detail) {
-          const selector = button.id === 'menu' ? '#menu-links a' : '.figure-list [aria-current]';
+          const selector = button.hasAttribute('data-contents') ? '.figure-list [aria-current]' : '#menu-links a';
           frame.querySelector(selector)?.focus({preventScroll:true});
         }
         if (open) {
@@ -286,7 +447,7 @@
     }
     frame.querySelector('.glass').onclick = () => showMenu(false);
     $('navigation').onclick = event => {
-      if (!event.target.closest('a,.details,.project-intro,.all-projects h2')) showMenu(false);
+      if (!event.target.closest('a,.details,.project-intro,.all-projects h2,.menu-profile')) showMenu(false);
     };
     frame.querySelector('.figure-list [aria-current]')?.addEventListener('click', e => {
       e.preventDefault(); showMenu(false);
@@ -294,7 +455,18 @@
     if (isReading()) {
       setSide(state.reverse);
       for (const btn of frame.querySelectorAll('[data-flip],#return-image')) btn.onclick = flip;
+      const entry = history.state?.indexEntry;
+      if (entry && /^#index(?:\/|$)/.test(entry.hash)) {
+        $('all').href = entry.hash;
+        $('all').onclick = e => {
+          if (e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          indexFilter = entry.kind;
+          history.back();
+        };
+      }
     }
+    if (state.view === 'index') bindIndex();
     if (state.view !== 'cover') return;
     $('switch-cover').onclick = () => turn(1);
     for (const row of frame.querySelectorAll('[data-portfolio]')) {
@@ -304,16 +476,16 @@
       row.onfocus = () => preview(row.dataset.portfolio);
     }
   }
-  const views = {cover, plates: reader, project: reader, index: indexView, colophon};
+  const views = {cover, plates:reader, project:reader, index:indexView, colophon};
   function render(restoreId) {
     const {view, p} = state;
-    document.title = (isReading() ? [projects[p.project].title, p.title] : [labels[view]]).concat(author).join(' · ');
+    document.title = (isReading() ? [projectOf(p).title, p.title] : [labels[view]]).concat(author).join(' · ');
     main.className = 'page-' + view;
     main.innerHTML = views[view]();
     bindPage();
     if (restoreId && $(restoreId)) $(restoreId).focus({preventScroll:true});
     if (isReading()) {
-      coverKey = p.project;
+      if (projects[p.project]) coverKey = p.project;
       if (p.drawing) loadDetail(p, $('print').querySelector('img'));
       const next = sequence();
       const preload = new Image();
@@ -330,13 +502,18 @@
     const maintainFocus = document.documentElement.matches(':focus-within') && active.matches(':focus-visible');
     const same = old.view === state.view;
     const focusId = active.id.startsWith('item-') ? 'menu' : active.id;
+    const position = state.view === 'index' && history.state?.indexPosition;
+    if (position && categories.includes(position.kind)) indexFilter = position.kind;
     render(maintainFocus && same ? focusId : '');
     if (maintainFocus && document.activeElement === document.body) main.focus({preventScroll: true});
-    if (!same) window.scrollTo({top:0,behavior:'instant'});
+    if (position && position.hash === location.hash) {
+      window.scrollTo({top:position.offset,behavior:'instant'});
+      if (position.keyboard) $(position.item)?.focus({preventScroll:true});
+    } else if (!same) window.scrollTo({top:0,behavior:'instant'});
   }
   function replace(hash) {
     if (location.hash === hash) return;
-    try { history.replaceState(null, '', hash); navigate(); }
+    try { history.replaceState(history.state, '', hash); navigate(); }
     catch { location.replace(hash); }
   }
   function turn(step) {
@@ -401,7 +578,8 @@
       return;
     }
     if (e.key === 'Escape') {
-      location.hash = link(['project','plates'].includes(state.view) ? 'cover' : state.from);
+      if (isReading()) $('all').click();
+      else location.hash = link(state.from);
       return;
     }
     if (!isReading()) return;
