@@ -8,10 +8,10 @@
   const icon = (id, cls = '') => '<svg viewBox="0 0 ' + (id==='next' ? '40 20' : id==='out' ? '20 20' : '22 22') + '" class="icon ' + cls + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
   const labels = {
     cover: 'Overview', menu: 'Menu', change: 'Switch cover image',
-    plates: 'Plates', index: 'Index', colophon: 'Colophon',
+    plates: 'Plates', index: 'Index', colophon: ui.credits,
     back: 'Back', open: 'View project', prev: 'Previous plate', next: 'Next plate',
     expand: 'Enlarge', close: 'Close', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
-    fit: 'Fit to screen', sources: 'Image credits', design: 'Design', figures: 'Project plates',
+    fit: 'Fit to screen', figures: 'Project plates',
     note: 'Text', image: 'Image', ...ui
   };
   const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -67,6 +67,10 @@
       </button>
     </div>`;
   }
+  const hasCredits = item => item.role?.length || item.sources.length || (item === projects['02'] && photoCredits.length);
+  function creditLink() {
+    return `<a id="nav-colophon" class="credit-link" href="${link('colophon',state.p,origin())}">${labels.credits}</a>`;
+  }
   function plateLinks() {
     const {p, view} = state, project = projectOf(p);
     const rows = (items, start = 1) => items.map((item, i) =>
@@ -86,18 +90,35 @@
         <p>${escape(project.subtitle)}</p><p>${escape(project.place)}</p>
       </div>
       <nav class="figure-list" aria-label="${labels.figures}">${rows(sequence())}</nav>
-      ${project.intro ? `<p class="project-intro">${escape(project.intro)}</p>` : ''}
+      <div class="project-copy">
+        ${project.intro ? `<p class="project-intro">${escape(project.intro)}</p>` : ''}
+        ${hasCredits(project) ? creditLink() : ''}
+      </div>
     </div>`;
+  }
+  const otherNumber = key => String(other.findIndex(([id]) => id === key) + 1).padStart(2,'0');
+  function otherDirectory() {
+    return `<nav class="other-directory" id="other-directory" aria-label="${labels.other}" hidden>
+      ${other.map(([key,item]) => {
+        const p = first(key);
+        return `<a class="other-entry" id="other-${key}" href="${link('project',p)}">
+          <span class="other-label"><span class="other-name">${escape(item.title)}</span>
+            <span class="other-number">${otherNumber(key)}</span></span>
+          <img class="other-preview" alt="" width="${p.width}" height="${p.height}" data-image-id="${p.id}" draggable="false">
+        </a>`;
+      }).join('')}
+    </nav>`;
   }
   function navigation() {
     const {p,view} = state;
-    const pages = ['cover','index','colophon'].filter(key => key !== view);
+    const pages = ['cover','index'].filter(key => key !== view);
     return `<div class="glass" aria-hidden="true"></div>
       <div id="navigation" inert>
         <nav id="menu-links" aria-label="${labels.menu}">
           ${pages.map(key => `<a id="nav-${key}" href="${link(key,p,origin())}">${labels[key]}</a>`).join('')}
+          ${view === 'plates' || view === 'index' ? creditLink() : ''}
         </nav>
-        ${isReading() ? plateLinks() : view === 'cover' ? profile('menu-profile') : ''}
+        ${isReading() ? plateLinks() : view === 'cover' ? profile('menu-profile') + otherDirectory() : ''}
       </div>`;
   }
   function cover() {
@@ -119,7 +140,7 @@
       <span class="sr-only" id="pan-hint">${labels.panView}</span>
       <nav class="cover-head" aria-label="${labels.menu}">
         <a id="quick-index" href="#index"><span class="grid-sign" aria-hidden="true"></span>${labels.index}</a>
-        <a id="quick-other" href="${link('project',first(other[0][0]))}">${labels.other}</a>
+        <button type="button" id="quick-other" aria-expanded="false" aria-controls="other-directory">${labels.other}</button>
         <button type="button" id="about" aria-expanded="false" aria-controls="navigation">${labels.about}</button>
         ${contactLink(labels.contact,'quick-contact')}
       </nav>
@@ -214,11 +235,14 @@
   function profile(cls) {
     const compact = cls === 'index-profile';
     return `<div class="${cls}">
-      <div class="education">${education.map(escape).join('<br>')}</div>
+      <div class="education">${education.map(line => escape(line).replace(/\d{4}–\d{4}/g, '<span class="degree-years">$&</span>')).join('<br>')}</div>
       ${compact ? `<p class="opening">${escape(opening)}</p>` : ''}
       <div class="statement" id="profile-body" ${compact ? 'hidden' : ''}>${bio.map(line=>`<p>${escape(line)}</p>`).join('')}</div>
       ${compact ? `<button type="button" id="bio-toggle" aria-expanded="false" aria-controls="profile-body">${labels.fullProfile}</button>` : ''}
-      <div class="get-in-touch"><span>${labels.contact}</span>${contactLink(contact.name,cls+'-contact')}</div>
+      <div class="get-in-touch">
+        <span>${labels.contact}</span>${contactLink(contact.name,cls+'-contact')}
+        ${compact ? '' : creditLink()}
+      </div>
     </div>`;
   }
 
@@ -656,12 +680,19 @@
       simulation?.destroy();
       simulation = disposeIndex = suspendPile = null;
     };
+    const indexPosition = (item,keyboard) => ({
+      hash: location.hash || '#index', item, offset: window.scrollY, kind: indexFilter,
+      keyboard, expanded: !$('profile-body').hidden, layout: mode, snapshot: settledPile()
+    });
+    $('nav-colophon').addEventListener('click', e => {
+      if (e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      try { history.replaceState({indexPosition:indexPosition('menu',e.detail===0)},''); }
+      catch { /* The in-memory selection still survives normal hash changes. */ }
+    }, true);
     for (const el of names.concat(links)) {
       el.addEventListener('click', e => {
         if (!el.hasAttribute('href') || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-        const entry = { hash:location.hash || '#index', item:el.id, offset:window.scrollY,
-          kind:indexFilter, keyboard:e.detail===0, expanded:!$('profile-body').hidden,
-          layout:mode, snapshot:settledPile() };
+        const entry = indexPosition(el.id,e.detail===0);
         try {
           history.replaceState({indexPosition:entry},'');
           history.pushState({indexEntry:entry},'',el.hash);
@@ -699,27 +730,70 @@
     ? `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(name)}${icon('out')}</a>`
     : `<span>${escape(name)}</span>`;
   function imageSources() {
+    if (!photoCredits.length) return '';
     return `<details class="photographs">
-      <summary>${labels.photos} (${photoCredits.length})</summary>
-      <ol>${photoCredits.map(([name,href,licence,terms,changes,source,title])=>`<li>
-          <div class="photographer">${escape(name)}</div>
-          <a class="photo-source" href="${escape(href)}" target="_blank" rel="noopener noreferrer" title="${escape(title)}">${escape(source)}${icon('out')}</a>
-          <div>${sourceLink([licence,terms])}</div><div>${escape(changes)}</div>
-        </li>`).join('')}</ol>
+      <summary>${labels.photos}${icon('plus-shape','credit-sign')}</summary>
+      <ol>${photoCredits.map(([name,href,licence,terms,changes,archive,title]) => `<li>
+        <a class="photo-source" href="${escape(href)}" target="_blank" rel="noopener noreferrer"
+          title="${escape(title)}" aria-label="${escape(title)} · ${escape(archive)}" data-archive="${escape(archive)}">${escape(title.replace(/\.jpe?g$/i,''))}${icon('out')}</a>
+        <span class="photographer">${escape(name)}</span>
+        <a class="photo-licence" href="${escape(terms)}" target="_blank" rel="noopener noreferrer">${escape(licence)}${icon('out')}</a>
+        <span class="changes">${escape(changes)}</span>
+      </li>`).join('')}</ol>
     </details>`;
   }
   function colophon() {
+    const active = readers.includes(state.from) && !history.state?.creditsEntry?.startsWith('#index')
+      ? state.p.project : null;
     return leaf(`<div class="credits">
-      <div><h2>${labels.design}</h2><p>${author}</p>${contactLink(contact.name,'credits-contact')}</div>
-      <div class="credit-groups"><h2>${labels.sources}</h2>
-        ${Object.entries(projects).filter(([,item])=>item.role || item.sources.length).map(([key,item]) => `<section>
-          <h3>${item.title}</h3>
-          ${item.role ? `<p class="role">${item.role.map(escape).join('<br>')}</p>` : ''}
-          <ul>${item.sources.map(s => '<li>' + sourceLink(s) + '</li>').join('')}</ul>
-          ${key==='02' ? imageSources() : ''}
-        </section>`).join('')}
-      </div>
+      ${Object.entries(projects).filter(([,item]) => hasCredits(item)).map(([key,item]) => {
+        const plate = first(key);
+        return `<details class="credit-project" data-project="${key}"${active === key ? ' open' : ''}>
+          <summary class="credit-title">
+            <span class="credit-number">${item.other ? labels.other + ' ' + otherNumber(key) : key}</span>
+            <img class="credit-preview" width="${plate.width}" height="${plate.height}" alt="" src="${source(plate,'thumb')}">
+            <span class="credit-name">${escape(item.title)}</span>
+            ${icon('plus-shape','credit-sign')}
+          </summary>
+          <div class="credit-body">
+            ${item.role?.length ? `<p class="role">${item.role.map(escape).join('<br>')}</p>` : ''}
+            ${item.sources.length ? `<ul class="source-list">${item.sources.map(s => '<li>' + sourceLink(s) + '</li>').join('')}</ul>` : ''}
+            ${key === '02' ? imageSources() : ''}
+          </div>
+        </details>`;
+      }).join('')}
     </div>`);
+  }
+
+  // Return to the exact sheet or index entry, including its filter and text side.
+  // Direct links and readers that disallow pushState keep the normal hash route.
+  function bindCredits() {
+    const linkToCredits = $('nav-colophon');
+    if (linkToCredits) linkToCredits.onclick = e => {
+      if (e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const creditsEntry = location.hash || '#overview';
+      try { history.pushState({creditsEntry},'',linkToCredits.hash); }
+      catch { return; }
+      e.preventDefault();
+      navigate();
+    };
+    if (state.view !== 'colophon') return;
+    const entry = history.state?.creditsEntry;
+    if (typeof entry === 'string' && /^#(?:overview|index|project|plates)(?:\/|$)/.test(entry)) {
+      for (const back of main.querySelectorAll('#return,.back')) {
+        back.href = entry;
+        back.onclick = e => {
+          if (e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          history.back();
+        };
+      }
+      if (entry.startsWith('#index')) {
+        main.querySelector('.back').lastChild.textContent = labels.index;
+        $('return').title = labels.index;
+        $('return').setAttribute('aria-label',labels.credits + ' · ' + labels.index);
+      }
+    }
   }
   const frameOf = p => main.querySelector('[data-frame="'+p.id+'"]');
   const adjacent = step => slides[(slides.indexOf(current)+step+slides.length)%slides.length];
@@ -796,7 +870,8 @@
     $('flip').title = (reverse ? 'Return to image' : 'Read the text') + ' (T)';
     if ($('enter')) $('enter').href = link('project') + (reverse ? '/text' : '');
     for (const dest of ['index','colophon']) {
-      $('nav-'+dest).href = link(dest,state.p,state.view);
+      const target = $('nav-'+dest);
+      if (target) target.href = link(dest,state.p,state.view);
     }
     for (const btn of spread.querySelectorAll('[data-flip]')) btn.setAttribute('aria-expanded', String(reverse));
     $('plate-name').title = $('flip').title;
@@ -858,7 +933,23 @@
     frame.classList.remove('frost-preview','frost-exit');
     $('menu').setAttribute('aria-expanded', String(open));
     frame.querySelector('.count')?.setAttribute('aria-expanded', String(open));
-    frame.querySelector('#about')?.setAttribute('aria-expanded', String(open));
+    if (state.view === 'cover') {
+      const showOther = open && trigger === $('quick-other');
+      $('quick-other').setAttribute('aria-expanded', String(showOther));
+      $('about').setAttribute('aria-expanded',String(open && !showOther));
+      // Keep the outgoing panel in place until the navigation fades away.
+      if (open) {
+        frame.classList.toggle('other-open',showOther);
+        frame.querySelector('.menu-profile').hidden = showOther;
+        $('other-directory').hidden = !showOther;
+      }
+      if (showOther) {
+        for (const img of $('other-directory').querySelectorAll('img:not([src])')) {
+          const plate = plates.find(p => p.id === img.dataset.imageId);
+          img.src = source(plate, true);
+        }
+      }
+    }
     $('menu').setAttribute('aria-label', author + ' · ' + (open ? labels.close : labels.menu));
     $('navigation').inert = !open;
     suspendPile?.();
@@ -913,12 +1004,13 @@
         e.stopPropagation();
       }
     });
-    for (const button of frame.querySelectorAll('#menu,#about,[data-contents]')) {
+    for (const button of frame.querySelectorAll('#menu,#about,#quick-other,[data-contents]')) {
       button.onclick = event => {
         const open = !menuOpen();
         showMenu(open, button);
         if (open && !event.detail) {
-          const selector = button.hasAttribute('data-contents') ? '.figure-list [aria-current]' : '#menu-links a';
+          const selector = button.id === 'quick-other' ? '.other-entry' :
+            button.hasAttribute('data-contents') ? '.figure-list [aria-current]' : '#menu-links a';
           frame.querySelector(selector)?.focus({preventScroll:true});
         }
         if (open) {
@@ -948,6 +1040,7 @@
         };
       }
     }
+    bindCredits();
     if (state.view === 'index') bindIndex();
     if (state.view !== 'cover') return;
     $('playback').onclick = () => setPlaying(!playing);
@@ -990,6 +1083,12 @@
       preload.src = source(following, !following.bleed);
     }
   }
+  function revealCreditProject() {
+    if (state.view !== 'colophon') return;
+    const project = main.querySelector('.credit-project[open]');
+    if (project && project.getBoundingClientRect().bottom > innerHeight)
+      project.querySelector('summary').scrollIntoView({block:'start',behavior:'instant'});
+  }
   function navigate() {
     const old = state;
     state = locationState();
@@ -1006,6 +1105,7 @@
       window.scrollTo({top:position.offset,behavior:'instant'});
       if (position.keyboard) $(position.item)?.focus({preventScroll:true});
     } else if (!same) window.scrollTo({top:0,behavior:'instant'});
+    revealCreditProject();
   }
   function replace(hash) {
     if (location.hash === hash) return;
@@ -1123,6 +1223,7 @@
     }
     if (e.key === 'Escape') {
       if (isReading()) $('all').click();
+      else if (state.view === 'colophon') $('return').click();
       else location.hash = link(state.from);
       return;
     }
@@ -1258,4 +1359,5 @@
   });
   field.addEventListener('pointercancel', e => {points.delete(e.pointerId); dragged = true;});
   render();
+  revealCreditProject();
 })();

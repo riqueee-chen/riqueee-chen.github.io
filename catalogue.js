@@ -21,15 +21,7 @@ const catalogue = {
         ],
         [
           "Skalgubbar / Teodor Javanaud Emdén",
-          "https://skalgubbar.se/read-me/"
-        ],
-        [
-          "Poly Haven",
-          "https://polyhaven.com/"
-        ],
-        [
-          "ambientCG",
-          "https://ambientcg.com/"
+          "https://skalgubbar.se/"
         ]
       ],
       intro: "Across São Paulo, land division often preceded permanent building, leaving blocks to be completed over time. In Vila Carioca, continuous factory roofs already span property lines, yet leases remain split by plot. Fixed public works would keep the roof, structure and drainage usable as leases change. Along each property line, colonnades with movable panels would let adjoining tenants negotiate which bays to share, while cross lanes stay open even when panels are closed. Contrapartida proposes public investment on the condition that existing users remain in place and share in deciding how the ground is allocated."
@@ -51,8 +43,7 @@ const catalogue = {
       subtitle: "Thresholds of Care",
       place: "Changning, Shanghai, China",
       role: [
-        "Four-person masterplan",
-        "Individual work / Housing study, east corridor (Arts and Play Lane) and the school entrance on Jiangsu Road"
+        "I contributed to the four-person masterplan and individually developed the housing study, the east corridor (Arts and Play Lane) and the school entrance on Jiangsu Road."
       ],
       sources: [
         [
@@ -78,11 +69,7 @@ const catalogue = {
         ],
         [
           "Skalgubbar / Teodor Javanaud Emdén",
-          "https://skalgubbar.se/read-me/"
-        ],
-        [
-          "Poly Haven / White Maple Veneer",
-          "https://polyhaven.com/"
+          "https://skalgubbar.se/"
         ],
         [
           "Internal lengths / seven plans after Schulz, 1860, pl. LII, and the Cartignano survey"
@@ -96,10 +83,7 @@ const catalogue = {
       place: "Wuxing, Huzhou, Zhejiang, China",
       intro: "Built in five days beside water in Wuxing, this steel and plywood pavilion stands about 2.8 m tall for one seated person. Twelve inclined frames carry seven stepped tiers of hung panels around a low bench, screening the surroundings while opening upwards. Working from the teaching team’s scheme, I took part in design development and on-site construction. The drawings show the twelve-sided proposal, while the photographs record the built circular roof and oculus.",
       role: [
-        "Rique Chen / On-site construction and design development",
-        "Original scheme by workshop teaching team, 2026",
-        "Tutored by Lin Lifeng (Lin Architecture)",
-        "Construction drawings with JD Raw Bamboo Architects"
+        "The original proposal was designed by the workshop teaching team in 2026. I took part in design development and on-site construction. The workshop tutor was Lin Lifeng (Lin Architecture), and construction drawings were developed in collaboration with JD Raw Bamboo Architects."
       ],
       sources: [
         [
@@ -107,6 +91,17 @@ const catalogue = {
           ""
         ]
       ],
+      other: true
+    },
+    rw: {
+      title: "Printed Relief Walls",
+      subtitle: "DigitalFUTURES 2026",
+      place: "Tianjin University research group",
+      intro: "Twenty printed relief panels open this study of extruded wall surfaces. To narrow candidate geometries ahead of layered paste extrusion, the workflow generates greyscale depth maps and screens them through printability and acoustic prediction models. Combining computational filtering with physical panel studies connects surface form, extrusion constraints, and predicted acoustic performance.",
+      role: [
+        "For this Tianjin University research group project, I trained AI models, organised the results, prepared the presentation material, and delivered the final presentation."
+      ],
+      sources: [],
       other: true
     }
   },
@@ -794,6 +789,84 @@ const catalogue = {
       title: "Looking out between panels",
       alt: "Interior photograph looking out from above the dark perimeter bench between inclined frames, vertical steel cables, and dark stepped panels towards sunlit reeds, pond water, trees, and blue sky.",
       text: "From inside the bench ring, dark hung panels and vertical steel cables divide the pond, reeds, and sky into angled glimpses. The shoreline stays visible through the gaps without pulling attention outwards."
+    },
+    {
+      id: "rw-wall",
+      project: "rw",
+      width: 2560,
+      height: 1617,
+      smallWidth: 1120,
+      bleed: true,
+      kind: "photographs",
+      title: "The relief wall",
+      alt: "Black-and-white front photograph of twenty printed relief wall panels arranged in five columns and four rows, with a diamond relief second from the left and an arched folded relief third from the left on the bottom row.",
+      text: "Twenty printed panels from the research group's fabrication studies form five columns and four rows. Two bottom-row units, the diamond and arched reliefs, are shown closely later."
+    },
+    {
+      id: "rw-workflow",
+      project: "rw",
+      width: 3430,
+      height: 1488,
+      smallWidth: 1120,
+      drawing: true,
+      title: "Generation and evaluation",
+      alt: "Black-and-white fine-line diagram on a white background showing six parameters feeding SD 1.5 with LoRA to produce a greyscale depth map, which branches into a printability CNN and an acoustic regression model before joint screening.",
+      text: "Two LoRA adapters trained on 9,900 depth maps across four families generate candidate reliefs. Alongside a printability CNN, 99 Pachyderm simulations train a regressor predicting C50 and STI."
+    },
+    {
+      id: "rw-depth",
+      project: "rw",
+      width: 2744,
+      height: 812,
+      smallWidth: 1120,
+      drawing: true,
+      title: "Two depth maps",
+      alt: "Two side-by-side greyscale depth maps showing a blended textured surface on the left and clear concentric rings on the right.",
+      text: "Brightness maps directly to relative height. The left image combines both LoRA adapters at weight 1.0, and the right image enables only Wave and fBm, yielding concentric rings."
+    },
+    {
+      id: "rw-finalists",
+      project: "rw",
+      width: 3136,
+      height: 648,
+      smallWidth: 1120,
+      drawing: true,
+      title: "Five finalists",
+      alt: "Five greyscale depth maps in a row above a two-row data table listing predicted printability and acoustic scores for each candidate.",
+      text: "The top 64 of 213 candidates by predicted printability yielded five finalists. Predictions rank c001 first for printability, and c045 leads the five in C50 at 5.430 dB."
+    },
+    {
+      id: "rw-toolpath",
+      project: "rw",
+      width: 3430,
+      height: 932,
+      smallWidth: 1120,
+      drawing: true,
+      title: "The wave toolpath",
+      alt: "Four-step black-and-white axonometric diagram on a white background showing a point grid, a folded rear path, an adjacent layer offset, and 101 closed layer contours.",
+      text: "Reconstructed from an exported paste-extrusion toolpath for a wave sample, the drawing traces the point grid, rear return path, adjacent layer offset, and 101 closed layer contours."
+    },
+    {
+      id: "rw-diamond",
+      project: "rw",
+      width: 2048,
+      height: 1365,
+      smallWidth: 1120,
+      kind: "photographs",
+      title: "Diamond relief",
+      alt: "Black-and-white close-up photograph of a printed relief panel with horizontal extruded layers forming raised diamond facets on the front and hollow folded returns visible from above.",
+      text: "Second from the left on the bottom row, this panel forms raised diamond reliefs on the front as each extruded layer folds back into a hollow return."
+    },
+    {
+      id: "rw-arch",
+      project: "rw",
+      width: 2048,
+      height: 1365,
+      smallWidth: 1120,
+      kind: "photographs",
+      title: "Arched folded relief",
+      alt: "Black-and-white close-up photograph of a printed relief panel with layered arched folds across the front face and the folded rear return visible from above.",
+      text: "Third from the left on the bottom row, this panel layers arched folds across its front face, with the folded rear return exposed along the open upper edge."
     }
   ],
   ui: {
@@ -806,9 +879,6 @@ const catalogue = {
     noResults: "No matching plates",
     openIndex: "Open index",
     preview: "Preview",
-    source: "Source",
-    licence: "Licence",
-    changes: "Changes",
     about: "About",
     contact: "Contact",
     other: "Other Work",
@@ -842,7 +912,7 @@ const catalogue = {
   ],
   opening: "I understand urbanism as a question of who may use the city, and on what terms.",
   education: [
-    "Bachelor of Urban Design, 2023–2027 (expected)",
+    "Bachelor of Engineering in Urban Design, 2023–2027 (expected)",
     "College of Architecture and Urban Planning, Tongji University"
   ],
   contact: {
@@ -879,7 +949,7 @@ const catalogue = {
     "pl-stair",
     "pl-section"
   ],
-  photoCredits: [["Kristoffer Trolle","https://commons.wikimedia.org/wiki/File:Meituan_delivery_rider_resting_on_his_scooter,_China_(2024).jpg","CC BY 4.0","https://creativecommons.org/licenses/by/4.0","Cut out, matched to perspective, composited and adjusted for colour","Wikimedia Commons","Meituan delivery rider resting on his scooter, China (2024).jpg"],["TurnOnTheNight","https://commons.wikimedia.org/wiki/File:Food_delivery_worker_with_Meituan_costume_and_Ele.me_box_in_Daqing_20250601143212.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, composited and adjusted for colour","Wikimedia Commons","Food delivery worker with Meituan costume and Ele.me box in Daqing 20250601143212.jpg"],["黎飞羽","https://commons.wikimedia.org/wiki/File:%E6%AD%A3%E5%9C%A8%E9%80%81%E5%A4%96%E5%8D%96%E7%9A%84%E5%A4%96%E5%8D%96%E5%91%98.jpg","CC BY 4.0","https://creativecommons.org/licenses/by/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","正在送外卖的外卖员.jpg"],["Benlisquare","https://commons.wikimedia.org/wiki/File:Food_delivery_driver_in_Qingdao.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Food delivery driver in Qingdao.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Hopson_One,_Wujiaochang,_Shanghai.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Hopson One, Wujiaochang, Shanghai.jpg"],["4084470 0.smil","https://commons.wikimedia.org/wiki/File:A_Popeyes_Restaurant_in_Wujiaochang,_Yangpu,_Shanghai,_China_20250727.jpg","CC BY 4.0","https://creativecommons.org/licenses/by/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","A Popeyes Restaurant in Wujiaochang, Yangpu, Shanghai, China 20250727.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Taco_Bell_at_Wanda_Plaza_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Taco Bell at Wanda Plaza Wujiaochang.jpg"],["陳威廷","https://commons.wikimedia.org/wiki/File:Wujiaochang,_Yangpu,_Shanghai,_China_-_panoramio_(9).jpg","CC BY-SA 3.0","https://creativecommons.org/licenses/by-sa/3.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Wujiaochang, Yangpu, Shanghai, China - panoramio (9).jpg"],["MomodaniSakura","https://commons.wikimedia.org/wiki/File:%E4%B8%8A%E6%B5%B7%E4%BA%94%E8%A7%92%E5%9C%BA%E4%B8%87%E8%BE%BE%E5%B9%BF%E5%9C%BA.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","上海五角场万达广场.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Mixue_at_Zhengtong_Road,_Yangpu_District-20240309.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Mixue at Zhengtong Road, Yangpu District-20240309.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Nayuki_at_Wanda_Plaza_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Nayuki at Wanda Plaza Wujiaochang.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Perfect_Diary_at_Wanda_Plaza_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Perfect Diary at Wanda Plaza Wujiaochang.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Xiandelai_and_Dahuchun_at_food_court_of_First_Foodmall_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Xiandelai and Dahuchun at food court of First Foodmall Wujiaochang.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Xiao_Shaoxing_at_food_court_of_First_Foodmall_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Xiao Shaoxing at food court of First Foodmall Wujiaochang.jpg"],["HSeqao MLSGA","https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3_Shenzhen_%E9%BE%8D%E5%B4%97_Longgang_%E9%BE%8D%E5%B4%97%E5%A4%A7%E9%81%93_Blvd_Road_n_%E4%BF%9D%E5%BA%B7%E8%B7%AF_Baokang_Road_%E5%A4%A9%E8%99%B9%E5%95%86%E5%A0%B4_Rainbow_Shopping_mall_%E7%BE%8E%E5%9C%98_Meituan_food_delivery_worker_uniform_yellow_October_2025_R12S.jpg","CC0 1.0","https://creativecommons.org/publicdomain/zero/1.0/deed.en","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","SZ 深圳 Shenzhen 龍崗 Longgang 龍崗大道 Blvd Road n 保康路 Baokang Road 天虹商場 Rainbow Shopping mall 美團 Meituan food delivery worker uniform yellow October 2025 R12S.jpg"],["Rlwo MEUAD 20082","https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3_Shenzhen_%E9%BE%8D%E8%8F%AF_Longhua_%E6%99%AF%E9%BE%8D%E5%BB%BA%E8%A8%AD%E8%B7%AF_Jinglong_Jianshe_Road_%E5%A3%B9%E6%96%B9%E5%A4%A9%E5%9C%B0_Uniwalk_Mall_restaurant_February_2024_R12S_319.jpg","CC0 1.0","https://creativecommons.org/publicdomain/zero/1.0/deed.en","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","SZ 深圳 Shenzhen 龍華 Longhua 景龍建設路 Jinglong Jianshe Road 壹方天地 Uniwalk Mall restaurant February 2024 R12S 319.jpg"],["Daniel Case","https://commons.wikimedia.org/wiki/File:Parked_motorbikes_in_Pudong.jpg","CC BY-SA 3.0","https://creativecommons.org/licenses/by-sa/3.0","Cut out, matched to perspective, composited and adjusted for colour","Wikimedia Commons","Parked motorbikes in Pudong.jpg"],["4084470 0.smil","https://commons.wikimedia.org/wiki/File:Domino's_delivery_bikes_in_Shanghai,_China.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective, composited and adjusted for colour","Wikimedia Commons","Domino's delivery bikes in Shanghai, China.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Dingdong_delivery_bicycles_at_Lianfeng_Square-20260314.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, composited and adjusted for colour","Wikimedia Commons","Dingdong delivery bicycles at Lianfeng Square-20260314.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Eleme_e-bike.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, composited and adjusted for colour","Wikimedia Commons","Eleme e-bike.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Eleme_Ebikes_in_Suzhou-20180828.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Eleme Ebikes in Suzhou-20180828.jpg"],["GaryDeanAustin","https://commons.wikimedia.org/wiki/File:Hangzhou_Scooters.JPG","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Hangzhou Scooters.JPG"],["Syced","https://commons.wikimedia.org/wiki/File:Honda_electric_scooter_sold_in_China.jpg","CC0 1.0","https://creativecommons.org/publicdomain/zero/1.0/deed.en","Cut out, composited and adjusted for colour","Wikimedia Commons","Honda electric scooter sold in China.jpg"],["McKay Savage","https://commons.wikimedia.org/wiki/File:Parking_Electric_Scooters_Chengdu.jpg","CC BY 2.0","https://creativecommons.org/licenses/by/2.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Parking Electric Scooters Chengdu.jpg"],["Ominae","https://commons.wikimedia.org/wiki/File:BYD_white_sedan.JPG","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","BYD white sedan.JPG"],["Dinkun Chen","https://commons.wikimedia.org/wiki/File:ISUZU_ELF_N-SERIES_China(174).jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","ISUZU ELF N-SERIES China(174).jpg"],["C A","https://www.pexels.com/photo/people-on-street-next-to-buildings-2896063/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","People on street next to buildings"],["zydeaosika","https://www.pexels.com/photo/people-walking-on-train-station-3960078/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","People walking on train station"],["Chun-ja Bustamante","https://www.pexels.com/photo/a-woman-in-a-white-long-sleeved-shirt-holding-a-tote-bag-5189976/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","A woman in a white long sleeved shirt holding a tote bag"],["Samson Katt","https://www.pexels.com/photo/calm-couple-sitting-on-bench-on-street-5225484/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Calm couple sitting on bench on street"],["billow926","https://www.pexels.com/photo/a-scooter-parked-beside-an-oriental-store-5383199/","Pexels","https://www.pexels.com/license/","Cut out, composited and adjusted for colour","Pexels","A scooter parked beside an oriental store"],["Ondosan Sinaga","https://www.pexels.com/photo/stylish-young-ethnic-guy-resting-on-bench-near-telephone-booth-and-looking-at-camera-6027928/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Stylish young ethnic guy resting on bench near telephone booth and looking at camera"],["Ella Wei","https://www.pexels.com/photo/chefs-preparing-on-an-open-kitchen-6549194/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Chefs preparing on an open kitchen"],["Omar Ramadan","https://www.pexels.com/photo/teenage-boy-using-smartphone-on-park-bench-7065319/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Teenage boy using smartphone on park bench"],["John Diez","https://www.pexels.com/photo/trendy-ethnic-woman-with-textile-bag-in-street-7578420/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Trendy ethnic woman with textile bag in street"],["Vintxg Rikoz","https://www.pexels.com/photo/woman-with-a-tote-bag-walking-down-the-street-9304523/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Woman with a tote bag walking down the street"],["Nguyễn Danh","https://www.pexels.com/photo/a-woman-carrying-a-tote-bag-walking-on-the-street-10752096/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","A woman carrying a tote bag walking on the street"],["Cyndi","https://www.pexels.com/photo/electric-scooter-parked-on-street-side-14573517/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Electric scooter parked on street side"],["Sheldon Li","https://www.pexels.com/photo/people-walking-in-city-18763429/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","People walking in city"],["tslui","https://www.pexels.com/photo/a-person-riding-on-a-motor-scooter-on-a-street-in-city-20571616/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","A person riding on a motor scooter on a street in city"],["Mia Dalisay","https://www.pexels.com/photo/motor-scooter-parked-on-pavement-20649111/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Motor scooter parked on pavement"],["Maria Burnay","https://www.pexels.com/photo/cook-preparing-street-food-24349885/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Cook preparing street food"],["Maria Burnay","https://www.pexels.com/photo/people-walking-on-street-in-city-24349895/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","People walking on street in city"],["Maria Burnay","https://www.pexels.com/photo/people-shopping-in-stores-24349911/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","People shopping in stores"],["金枫 郭","https://www.pexels.com/photo/street-food-vendor-serving-customers-outdoors-28699434/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Street food vendor serving customers outdoors"],["mitbg000","https://www.pexels.com/photo/urban-scene-with-pedestrian-at-crosswalk-29204340/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Urban scene with pedestrian at crosswalk"],["Marcelo Mora","https://www.pexels.com/photo/street-scene-with-people-sitting-on-benches-30481274/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Street scene with people sitting on benches"],["Usman AbdulrasheedGambo","https://www.pexels.com/photo/people-walking-in-historic-shanghai-street-30748630/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","People walking in historic shanghai street"],["Tiwi Riders","https://www.pexels.com/photo/man-riding-yellow-scooter-on-urban-road-30864548/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Man riding yellow scooter on urban road"],["dongfang xiaowu","https://www.pexels.com/photo/street-scene-at-shanghai-s-food-stall-with-people-33982050/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Street scene at shanghai s food stall with people"],["Teresa Wang","https://www.pexels.com/photo/urban-traffic-on-elevated-highway-in-shanghai-34236811/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Urban traffic on elevated highway in shanghai"],["开 心","https://www.pexels.com/photo/nighttime-food-delivery-riders-gathering-for-dispatch-34493829/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Nighttime food delivery riders gathering for dispatch"],["Bruna Santos","https://www.pexels.com/photo/busy-urban-intersection-in-shanghai-china-35132186/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Busy urban intersection in shanghai china"],["Matthew Jesús","https://www.pexels.com/photo/food-delivery-rider-in-xia-men-shi-china-35336037/","Pexels","https://www.pexels.com/license/","Cut out, composited and adjusted for colour","Pexels","Food delivery rider in xia men shi china"],["Andy Lee","https://www.pexels.com/photo/busy-shopping-street-in-urban-asian-city-36709541/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Busy shopping street in urban asian city"],["Anderson Wei","https://www.pexels.com/photo/traffic-under-shanghai-elevated-highway-36791732/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Traffic under shanghai elevated highway"],["Yudi Ding","https://www.pexels.com/photo/street-scene-with-delivery-driver-and-cafe-patrons-37238903/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Street scene with delivery driver and cafe patrons"],["Yudi Ding","https://www.pexels.com/photo/street-view-of-historic-building-with-scooters-37238913/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Street view of historic building with scooters"],["icy pomelo Allen","https://www.pexels.com/photo/busy-street-scene-in-downtown-shanghai-china-37520279/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Busy street scene in downtown shanghai china"],["icy pomelo Allen","https://www.pexels.com/photo/delivery-worker-on-busy-shanghai-intersection-37520283/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Delivery worker on busy shanghai intersection"],["Anderson Wei","https://www.pexels.com/photo/pedestrian-crossing-a-busy-shanghai-intersection-38850289/","Pexels","https://www.pexels.com/license/","Cut out, matched to perspective and adjusted for colour","Pexels","Pedestrian crossing a busy shanghai intersection"]]
+  photoCredits: [["Kristoffer Trolle","https://commons.wikimedia.org/wiki/File:Meituan_delivery_rider_resting_on_his_scooter,_China_(2024).jpg","CC BY 4.0","https://creativecommons.org/licenses/by/4.0","Cut out, matched to perspective, composited and adjusted for colour","Wikimedia Commons","Meituan delivery rider resting on his scooter, China (2024).jpg"],["TurnOnTheNight","https://commons.wikimedia.org/wiki/File:Food_delivery_worker_with_Meituan_costume_and_Ele.me_box_in_Daqing_20250601143212.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, composited and adjusted for colour","Wikimedia Commons","Food delivery worker with Meituan costume and Ele.me box in Daqing 20250601143212.jpg"],["黎飞羽","https://commons.wikimedia.org/wiki/File:%E6%AD%A3%E5%9C%A8%E9%80%81%E5%A4%96%E5%8D%96%E7%9A%84%E5%A4%96%E5%8D%96%E5%91%98.jpg","CC BY 4.0","https://creativecommons.org/licenses/by/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","正在送外卖的外卖员.jpg"],["Benlisquare","https://commons.wikimedia.org/wiki/File:Food_delivery_driver_in_Qingdao.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Food delivery driver in Qingdao.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Hopson_One,_Wujiaochang,_Shanghai.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Hopson One, Wujiaochang, Shanghai.jpg"],["4084470 0.smil","https://commons.wikimedia.org/wiki/File:A_Popeyes_Restaurant_in_Wujiaochang,_Yangpu,_Shanghai,_China_20250727.jpg","CC BY 4.0","https://creativecommons.org/licenses/by/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","A Popeyes Restaurant in Wujiaochang, Yangpu, Shanghai, China 20250727.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Taco_Bell_at_Wanda_Plaza_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Taco Bell at Wanda Plaza Wujiaochang.jpg"],["陳威廷","https://commons.wikimedia.org/wiki/File:Wujiaochang,_Yangpu,_Shanghai,_China_-_panoramio_(9).jpg","CC BY-SA 3.0","https://creativecommons.org/licenses/by-sa/3.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Wujiaochang, Yangpu, Shanghai, China - panoramio (9).jpg"],["MomodaniSakura","https://commons.wikimedia.org/wiki/File:%E4%B8%8A%E6%B5%B7%E4%BA%94%E8%A7%92%E5%9C%BA%E4%B8%87%E8%BE%BE%E5%B9%BF%E5%9C%BA.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","上海五角场万达广场.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Mixue_at_Zhengtong_Road,_Yangpu_District-20240309.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Mixue at Zhengtong Road, Yangpu District-20240309.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Nayuki_at_Wanda_Plaza_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Nayuki at Wanda Plaza Wujiaochang.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Perfect_Diary_at_Wanda_Plaza_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Perfect Diary at Wanda Plaza Wujiaochang.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Xiandelai_and_Dahuchun_at_food_court_of_First_Foodmall_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Xiandelai and Dahuchun at food court of First Foodmall Wujiaochang.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Xiao_Shaoxing_at_food_court_of_First_Foodmall_Wujiaochang.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cropped, corrected for perspective, mapped as texture and adjusted for colour","Wikimedia Commons","Xiao Shaoxing at food court of First Foodmall Wujiaochang.jpg"],["Daniel Case","https://commons.wikimedia.org/wiki/File:Parked_motorbikes_in_Pudong.jpg","CC BY-SA 3.0","https://creativecommons.org/licenses/by-sa/3.0","Cut out, matched to perspective, composited and adjusted for colour","Wikimedia Commons","Parked motorbikes in Pudong.jpg"],["4084470 0.smil","https://commons.wikimedia.org/wiki/File:Domino's_delivery_bikes_in_Shanghai,_China.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective, composited and adjusted for colour","Wikimedia Commons","Domino's delivery bikes in Shanghai, China.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Dingdong_delivery_bicycles_at_Lianfeng_Square-20260314.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, composited and adjusted for colour","Wikimedia Commons","Dingdong delivery bicycles at Lianfeng Square-20260314.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Eleme_e-bike.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, composited and adjusted for colour","Wikimedia Commons","Eleme e-bike.jpg"],["Shwangtianyuan","https://commons.wikimedia.org/wiki/File:Eleme_Ebikes_in_Suzhou-20180828.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Eleme Ebikes in Suzhou-20180828.jpg"],["GaryDeanAustin","https://commons.wikimedia.org/wiki/File:Hangzhou_Scooters.JPG","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Hangzhou Scooters.JPG"],["McKay Savage","https://commons.wikimedia.org/wiki/File:Parking_Electric_Scooters_Chengdu.jpg","CC BY 2.0","https://creativecommons.org/licenses/by/2.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","Parking Electric Scooters Chengdu.jpg"],["Ominae","https://commons.wikimedia.org/wiki/File:BYD_white_sedan.JPG","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","BYD white sedan.JPG"],["Dinkun Chen","https://commons.wikimedia.org/wiki/File:ISUZU_ELF_N-SERIES_China(174).jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","Cut out, matched to perspective and adjusted for colour","Wikimedia Commons","ISUZU ELF N-SERIES China(174).jpg"]]
 };
 
 if (typeof module !== 'undefined') module.exports = catalogue;
