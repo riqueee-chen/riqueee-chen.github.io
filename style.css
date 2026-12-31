@@ -60,7 +60,7 @@ main:focus {outline:none}
 }
 .cover-head :is(button,a) {display:inline-flex;align-items:center;min-height:44px;pointer-events:auto}
 #quick-index {gap:.45em}
-#quick-other {margin-right:auto}
+#quick-research {margin-right:auto}
 #transport {
   position:relative;z-index:3;grid-area:1/1;justify-self:center;align-self:start;
   display:flex;align-items:center;gap:.25em;margin-top:var(--edge-top);
@@ -196,7 +196,7 @@ body:has(.folio.unfolded) {overflow:hidden}
 .bleed .print img,.print img.exploring {object-fit:cover}
 .bleed:not(.reverse-side,.unfolded),#cover:not(.unfolded) {color:#000}
 @media(min-aspect-ratio:7/5) {
-  #cover:is([data-active="03-market"],[data-active="js-water"]):not(.frost-preview) :is(#quick-index,#quick-other),
+  #cover:is([data-active="03-market"],[data-active="js-water"]):not(.frost-preview) :is(#quick-index,#quick-other,#quick-research),
   #cover[data-active="js-water"]:not(.unfolded,.frost-preview) :is(#menu,#quick-contact,#about) {
     color:#fff;
   }
@@ -361,13 +361,16 @@ body:has(.folio.unfolded) {overflow:hidden}
 .project-selector {grid-column:10/14}
 .project-selector .other-title {grid-area:2/1;margin-top:1.2em}
 .project-selector .other-title + .selection {grid-area:2/2}
+.project-selector .research-title {grid-area:3/1;margin-top:1.2em}
+.project-selector .research-title + .selection {grid-area:3/2}
+#index-research {max-width:21ch;text-wrap:balance}
 .filter {grid-column:14/-1;justify-self:start}
 .selection {display:flex;align-items:flex-start;flex-direction:column}
 .selection :is(a,button) {font:inherit;min-height:1.44em;display:flex;align-items:center;text-align:left;justify-content:start}
 .entry[aria-disabled="true"] {color:#909090}
 .dismiss-index {display:inline-flex;gap:.35em;align-items:center;justify-content:end;position:absolute;top:0;right:0;min-height:1.4em}
 .dismiss-index .icon {width:.7em;height:.7em;stroke-width:2.6}
-.archive :is(.highlight,[aria-pressed="true"],#menu:hover,.dismiss-index:hover,.entry[href]:hover,.selection button:hover,.selection :focus-visible) {
+.archive :is(.highlight,[aria-pressed="true"],#menu:hover,.dismiss-index:hover,.entry[href]:hover,#index-research:hover,.selection button:hover,.selection :focus-visible) {
   text-decoration:underline var(--accent);text-decoration-thickness:max(3px,.23em);text-underline-offset:.09em;text-decoration-skip-ink:none;
 }
 .archive ::selection {background:var(--accent);color:#000}
@@ -443,7 +446,7 @@ body:has(.folio.unfolded) {overflow:hidden}
   .project-selector,.filter {padding:0;align-items:stretch;gap:.48em}
   .selection {align-items:stretch}
   .selection :is(a,button) {min-height:2.14em}
-  .project-selector .other-title {margin-top:.4em}
+  .project-selector :is(.other-title,.research-title) {margin-top:.4em}
   .dismiss-index::before {content:'';position:absolute;inset:-10px -4px}
   .archive .index-corner {top:max(var(--edge),env(safe-area-inset-top))}
   #thumbnails {margin-inline:-5px;margin-bottom:-4px}
@@ -612,4 +615,21 @@ dialog[open] {display:grid;grid-template-rows:1fr auto}
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important}
+}
+
+/* Leave the central slideshow controls clear of the three left links. */
+@media(max-width:900px) {
+  .cover-head {gap:2.1vw}
+}
+@media(max-width:760px) and (orientation:landscape) and (max-height:550px) {
+  #transport {margin-left:12vw}
+}
+@media(max-width:550px) and (orientation:landscape) {
+  #transport {margin-left:0;grid-area:2/1;justify-self:center;margin-top:0}
+}
+@media(max-width:450px) {
+  .cover-head {font-size:clamp(13px,3.72vw,16px);gap:2.4vw}
+}
+@media(max-width:369px) {
+  #quick-index .grid-sign,#quick-contact .icon {display:none}
 }

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Similar Are Shanghai's Malls? · Research · Qiuyue Chen</title>
+<meta name="description" content="Store types and their shares can be very similar across two malls. For someone who just wants somewhere to sit for a while, what matters more is whether that chair is only for waiting diners.">
+<link rel="stylesheet" href="style.css">
+<script defer src="study.js"></script>
+<noscript><style>.turn button,#count,#scatter,#comparison,.hint,#reset{display:none}.copy,.copy p{max-width:52ch}section.spread{display:block}</style></noscript>
+</head>
+<body>
+<header>
+  <a href="../index.html#overview">Qiuyue Chen</a>
+  <a href="#team">Research group</a>
+  <a href="../index.html#index">Index</a>
+</header>
+<main>
+  <div class="opening">
+    <h1>How Similar Are Shanghai's Malls?</h1>
+    <p>Store types and their shares can be very similar across two malls. For someone who just wants somewhere to sit for a while, what matters more is whether that chair is only for waiting diners.</p>
+  </div>
+  <figure id="field">
+    <div class="views">
+      <figure><img src="hkri-1.webp" alt="Curved indoor HKRI corridor, one white bench with end planters by railings, and people seated along the wall." width="1000" height="750" fetchpriority="high"><figcaption>HKRI Taikoo Hui</figcaption></figure>
+      <figure><img src="qt-1.webp" alt="Outdoor row of black benches through a planted strip with small round tables at Taikoo Li Qiantan." width="1000" height="750" fetchpriority="high"><figcaption>Taikoo Li Qiantan</figcaption></figure>
+    </div>
+    <figcaption class="spread">
+      <div class="turn"><button id="back" aria-label="Previous pair">←</button><span id="count">01 / 03</span><button id="forward" aria-label="Next pair">→</button><strong id="subject" aria-live="polite">Public seating</strong></div>
+      <p aria-live="polite" aria-atomic="true"><span id="observation">One white bench with end planters stands by HKRI's indoor railing. Outdoors at Qiantan, black benches with small tables line a planted strip.</span></p>
+    </figcaption>
+  </figure>
+  <section class="spread">
+    <div class="copy">
+      <h2>Similar Category Mixes, Few Shared Brands</h2>
+      <p>Each dot represents one pair among 3,160 pairwise comparisons of 80 malls. HKRI Taikoo Hui and Taikoo Li Qiantan hold 278 distinct brands combined, with only 10 appearing in both, for a brand overlap of 0.036. Yet across 14 tenant categories, their shares reach a cosine similarity of 0.973.</p>
+      <p class="hint" id="instructions">Select two mall names, click chart points, or use arrow keys to compare. Click a highlighted name to reset.</p>
+      <button id="reset" aria-label="Reset highlighted pair">HKRI Taikoo Hui × Taikoo Li Qiantan</button>
+    </div>
+    <figure id="scatter">
+      <figcaption>
+        <div id="pair" aria-live="polite"></div>
+        <div class="values"><span>Brand Jaccard similarity <b id="x"></b></span><span>Category cosine similarity <b id="y"></b></span></div>
+      </figcaption>
+      <canvas tabindex="0" role="slider" aria-label="Similar Category Mixes, Few Shared Brands" aria-describedby="instructions" aria-valuemin="1" aria-valuemax="3160"></canvas>
+    </figure>
+  </section>
+  <section class="spread">
+    <div class="copy">
+      <h2>How Shops Are Distributed by Floor</h2>
+      <p>Only three malls can be analyzed by floor, and brands without original floor data are excluded. In the chart, HKRI Taikoo Hui places 26 dining venues in the basement and just 3 on middle floors, while Taikoo Li Qiantan has 11 in the basement and 10 on middle floors.</p>
+      <p class="hint">Values show brand record counts in each floor group, while the similarity score uses all four groups together.</p>
+    </div>
+    <figure id="comparison">
+      <figcaption>
+        <div id="choices"><button aria-pressed="true">HKRI Taikoo Hui</button><button aria-pressed="false">iapm</button></div>
+        <span>Floor category similarity <b id="score" aria-live="polite"></b></span>
+      </figcaption>
+      <div id="levels"><button aria-pressed="true">Basement</button><button aria-pressed="false">Ground level</button><button aria-pressed="false">Middle levels</button><button aria-pressed="false">Top level</button></div>
+      <table>
+        <thead><tr><th scope="col" id="candidate">HKRI Taikoo Hui</th><td></td><th scope="col">Taikoo Li Qiantan</th></tr></thead>
+        <tbody aria-live="polite"></tbody>
+      </table>
+    </figure>
+  </section>
+</main>
+<footer id="team" class="spread">
+  <h2>Research group</h2>
+  <div><p id="authors"><span>Qiuyue Chen,</span> <span>Chengfei Huang,</span> <span>Zihan Zhang,</span> <span>Zhan Shu,</span> <span>Qingxuan Wu,</span> <span>Yineng Yao</span></p><p class="credit">Group 4, Methods and Tools for Urban Analysis, Tongji University, Spring 2026. My role in the project covered coordinating the group, writing the discussion with teammates, and building and publishing the original course website.</p>
+    <a href="https://riquechen.com/shanghai-malls-homogeneity/">Original Chinese research site ↗</a>
+    <a href="https://github.com/riqueee-chen/shanghai-malls-homogeneity">View course GitHub repository ↗</a>
+  </div>
+</footer>
+</body>
+</html>

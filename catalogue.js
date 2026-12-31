@@ -1,6 +1,6 @@
 // Chapter numbers follow the bound edition. Plate IDs keep published links stable.
 const catalogue = {
-  author: "Rique Chen",
+  author: "Qiuyue Chen",
   projects: {
     "01": {
       title: "Contrapartida",

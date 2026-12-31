@@ -141,6 +141,7 @@
       <nav class="cover-head" aria-label="${labels.menu}">
         <a id="quick-index" href="#index"><span class="grid-sign" aria-hidden="true"></span>${labels.index}</a>
         <button type="button" id="quick-other" aria-expanded="false" aria-controls="other-directory">${labels.other}</button>
+        <a id="quick-research" href="research/index.html">Research</a>
         <button type="button" id="about" aria-expanded="false" aria-controls="navigation">${labels.about}</button>
         ${contactLink(labels.contact,'quick-contact')}
       </nav>
@@ -518,6 +519,8 @@
             <div class="selection">${groupLinks(selected)}</div>
             <h2 class="other-title">${labels.other}</h2>
             <div class="selection">${groupLinks(other)}</div>
+            <h2 class="research-title">Research</h2>
+            <div class="selection"><a id="index-research" href="research/index.html">How Similar Are Shanghai's Malls?</a></div>
           </nav>
           <div class="filter" role="group" aria-label="${labels.filter}">
             <h2>${labels.filter}</h2>
